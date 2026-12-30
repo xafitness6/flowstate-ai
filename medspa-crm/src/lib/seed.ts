@@ -182,7 +182,8 @@ function engagement(now: Date, locations: Location[], leads: Lead[], calls: Call
     ["Review request", "visit_completed", "Thanks for visiting {location}, {first}. Would you share how it went? STOP to opt out.", true],
     ["No-show recovery", "no_show", "We missed you today, {first}. Reply YES and we'll find a new time at {location}. STOP to opt out.", true],
     ["New lead welcome", "lead_created", "Hi {first}, thanks for your interest in {location}. Would you like to book a consultation? STOP to opt out.", false],
-  ] as const).map(([name, trigger, message, enabled], i) => ({ id: `au_${i + 1}`, name, trigger, message, enabled, runs: enabled ? 40 + Math.floor(rnd() * 200) : 0 }));
+    ["Day-before reminder", "appointment_reminder", "Hi {first}, a reminder of your visit to {location}, {time}. Reply STOP to opt out.", true],
+  ] as const).map(([name, trigger, message, enabled], i) => ({ id: `au_${i + 1}`, name, trigger, message, enabled, runs: enabled && trigger !== "appointment_reminder" ? 40 + Math.floor(rnd() * 200) : 0 }));
 
   const asks = ["Do you have anything this Saturday?", "How much is a full face of filler?", "Can I move my appointment to next week?", "Is HydraFacial okay before an event?", "Do you offer financing?"];
   const messages: Message[] = leads.filter((l) => l.stage === "new" || l.stage === "contacted").slice(0, 14).flatMap((l, i) => {

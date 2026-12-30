@@ -3,7 +3,7 @@ import { saveAutomation } from "@/lib/actions";
 import { Icon } from "@/components/icons";
 import { Flash, Header, type Search } from "@/components/ui";
 
-const WHEN = { booking_created: "An appointment is booked", visit_completed: "A visit is checked out", no_show: "A client no-shows", missed_call: "A call is missed", lead_created: "A new lead arrives" };
+const WHEN = { booking_created: "An appointment is booked", visit_completed: "A visit is checked out", no_show: "A client no-shows", missed_call: "A call is missed", lead_created: "A new lead arrives", appointment_reminder: "A visit is within 24 hours" };
 
 export default async function Automations({ searchParams }: { searchParams: Search }) {
   const { db } = await requireArea("automations");

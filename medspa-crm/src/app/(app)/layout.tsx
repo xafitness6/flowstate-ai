@@ -12,9 +12,9 @@ const GROUPS: { title: string; links: [Area, string, string, string][] }[] = [
   { title: "Lead", links: [["dashboard", "/", "Command center", "home"], ["reports", "/reports", "Reports", "chart"]] },
   { title: "Front of house", links: [["schedule", "/schedule", "Schedule", "calendar"], ["clients", "/clients", "Clients", "users"], ["inbox", "/inbox", "Conversations", "chat"], ["tasks", "/tasks", "Tasks", "check"]] },
   { title: "Growth", links: [["leads", "/leads", "Lead pipeline", "funnel"], ["calls", "/calls", "Voice calls", "phone"], ["marketing", "/marketing", "Marketing", "spark"], ["reviews", "/reviews", "Reputation", "star"], ["automations", "/automations", "Automations", "bolt"]] },
-  { title: "Operations", links: [["team", "/team", "Team", "team"], ["inventory", "/inventory", "Inventory", "box"], ["voice", "/voice", "Voice agent", "mic"]] },
+  { title: "Operations", links: [["team", "/team", "Team", "team"], ["inventory", "/inventory", "Inventory", "box"], ["voice", "/voice", "Voice agent", "mic"], ["voice", "/connections", "Connections", "bolt"]] },
 ];
-const SWATCH = { ivory: "#f1e9da", noir: "#151311", blush: "#d98ba0", emerald: "#10b981" };
+const SWATCH = { ivory: "#f1e9da", noir: "#151311", blush: "#d98ba0", emerald: "#10b981", studio: "#5b45e0" };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser(await readDB());
@@ -28,11 +28,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <small>Medical aesthetics</small>
         <NavLinks groups={groups} />
         <MobileMenu links={groups.flatMap((g) => g.links)}>
+          <a href="/account">My account</a>
           <form action={logout}><button className="ghost">Sign out</button></form>
         </MobileMenu>
         <MobileBar links={groups.flatMap((g) => g.links)} />
         <div className="me">
-          <strong>{user.name}</strong>
+          <strong><a href="/account">{user.name}</a></strong>
           <span className="small">{label(user.role)} · demo data · {storageKind()}</span>
           <form action={setLook} className="swatches" aria-label="Choose a look">
             {Object.entries(SWATCH).map(([k, v]) => <button key={k} name="look" value={k} title={`${label(k)} look`} aria-label={`${label(k)} look`} aria-pressed={look === k} style={{ background: v }} />)}

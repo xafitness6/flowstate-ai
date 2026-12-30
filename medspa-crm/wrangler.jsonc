@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "medspa-crm",
-  "main": ".open-next/worker.js",
+  "main": "worker.js",
+  // Every 10 minutes: day-before reminders and sending queued texts.
+  "triggers": { "crons": ["*/10 * * * *"] },
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },

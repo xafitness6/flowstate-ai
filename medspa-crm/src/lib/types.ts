@@ -8,6 +8,7 @@ export type Location = {
 export type Staff = {
   id: string; name: string; email: string; role: Role; title: string;
   locationIds: string[]; active: boolean; passwordHash: string;
+  sessionVersion?: number; // bumping it signs the person out everywhere
   licenseExpires?: string; // YYYY-MM-DD, clinical staff
   commission?: number; // share of collected service revenue, providers
 };
@@ -24,7 +25,7 @@ export type Appointment = {
   id: string; locationId: string; clientId: string; providerId: string; serviceId: string;
   start: string; minutes: number; price: number; status: ApptStatus;
   channel: "front_desk" | "online" | "voice_agent";
-  payment?: string; used?: { item: string; qty: number; unit: string };
+  payment?: string; deposit?: { amount: number; status: "requested" | "paid" }; used?: { item: string; qty: number; unit: string };
 };
 export type LeadStage = "new" | "contacted" | "consult_booked" | "won" | "lost";
 export type Lead = {
@@ -52,10 +53,11 @@ export type Campaign = {
 export type Message = {
   id: string; phone: string; name: string; locationId?: string; channel: "sms" | "web" | "voice";
   direction: "in" | "out"; body: string; at: string;
-  status: "received" | "queued"; // nothing is transmitted until a messaging provider is connected
+  status: "received" | "queued" | "sending" | "sent" | "failed"; // stays queued until a messaging provider is connected
+  attempts?: number; claimedAt?: string; error?: string; providerId?: string;
   auto?: string; unread?: boolean;
 };
-export type Trigger = "booking_created" | "visit_completed" | "no_show" | "missed_call" | "lead_created";
+export type Trigger = "booking_created" | "visit_completed" | "no_show" | "missed_call" | "lead_created" | "appointment_reminder";
 export type Automation = { id: string; name: string; trigger: Trigger; message: string; enabled: boolean; runs: number };
 export type Review = { id: string; locationId: string; author: string; rating: number; text: string; source: string; at: string; reply?: string };
 export type AuditEntry = { at: string; who: string; what: string };
@@ -66,6 +68,7 @@ export type DB = {
   appointments: Appointment[]; leads: Lead[]; calls: Call[]; tasks: Task[];
   inventory: InventoryItem[]; audit: AuditEntry[]; campaigns: Campaign[];
   messages: Message[]; automations: Automation[]; reviews: Review[];
+  webhookIds?: string[]; lastJobRun?: string;
 };
 
 export const CONSENTS = ["Privacy notice", "Treatment consent", "Photo release"];

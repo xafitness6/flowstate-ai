@@ -51,7 +51,7 @@ export default async function Schedule({ searchParams }: { searchParams: Search 
           <div className="cardhead">
             <div className="who"><Avatar name={client.name} lg /><div>
               <h2><Link href={`/clients/${client.id}`}>{client.name}</Link></h2>
-              <div className="muted">{serviceName.get(picked.serviceId)} · {fmtTime(picked.start, loc.timezone)} · {money(picked.price)} · {label(picked.status)}{picked.payment && ` · paid by ${picked.payment.toLowerCase()}`}</div>
+              <div className="muted">{serviceName.get(picked.serviceId)} · {fmtTime(picked.start, loc.timezone)} · {money(picked.price)} · {label(picked.status)}{picked.payment && ` · paid by ${picked.payment.toLowerCase()}`}{picked.deposit && ` · $${picked.deposit.amount} deposit ${picked.deposit.status}`}</div>
               {picked.used && <div className="small muted">Used {picked.used.qty} {picked.used.unit} of {picked.used.item}</div>}
             </div></div>
             <Link className="button ghost" href={base}>Close</Link>

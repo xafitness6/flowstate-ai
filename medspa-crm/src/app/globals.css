@@ -1,5 +1,10 @@
 :root{--sans:var(--font-sans),system-ui,-apple-system,"Segoe UI",sans-serif}
-/* Four looks. Ivory is the default. */
+/* Five looks. Ivory is the default. */
+[data-look=studio]{color-scheme:light;--bg:#f4f3f8;--glow:none;--surface:#fff;--surface2:#f5f4fa;--ink:#17152b;--muted:#646079;--line:#e8e6f0;
+--accent:#4f39d9;--accent-ink:#fff;--series:#5b45e0;--side:#fff;--side-ink:#312e47;--critical:#c02b45;--warning:#a35a00;--good:#10714a;--watch:#2f63c0;--shadow:0 1px 2px #1b17400d,0 8px 24px -18px #1b174040}
+[data-look=studio] .brand{color:var(--accent)}[data-look=studio] nav a:hover{background:var(--surface2)}[data-look=studio] nav a[aria-current=page]{background:#4f39d914;color:var(--accent);box-shadow:none;font-weight:700}
+[data-look=studio] .swatches button{border-color:#17152b30}[data-look=studio] .swatches button[aria-pressed=true]{border-color:var(--ink)}[data-look=studio] nav .me{border-top-color:var(--line)}
+[data-look=studio] .card{border-radius:12px}[data-look=studio] .menubtn{border-color:var(--line)}
 [data-look=noir]{color-scheme:dark;--bg:#0f0e0d;--glow:radial-gradient(1100px 500px at 75% -10%,#c9a96a1f,transparent 60%);--surface:#181614;--surface2:#211e1b;--ink:#f3eee4;--muted:#a49c8e;--line:#2d2925;
 --accent:#c9a96a;--accent-ink:#17130b;--series:#c9a96a;--side:#0a0909;--side-ink:#d9d2c5;--critical:#ff8a80;--warning:#e7b25a;--good:#7ccf93;--watch:#9bb4cc;--shadow:0 20px 40px -28px #000}
 [data-look=ivory]{color-scheme:light;--bg:#f5f1ea;--glow:radial-gradient(1100px 500px at 75% -10%,#b8935033,transparent 60%);--surface:#fffdf9;--surface2:#f3eee4;--ink:#201c16;--muted:#6e665a;--line:#e7dfd1;
@@ -151,3 +156,20 @@ header.page .tabs{margin:0}
 .priority>*,.chip>span{color:var(--ink)}.priority>.flag{color:var(--accent)}.priority.critical>.flag{color:var(--critical)}.priority.warning>.flag{color:var(--warning)}.priority>.button{color:var(--accent-ink)}.priority>.muted{color:var(--muted)}
 .queue li>.rank{color:var(--bg)}.stake{line-height:1.15}
 @media(max-width:800px){nav .menubtn{color:var(--side-ink);border-color:#ffffff40}nav .swatches{gap:6px}nav .swatches button{min-height:0;width:20px;height:20px;flex:none}nav .me button.ghost{display:none}#menu{z-index:30}}
+
+/* Cockpit: to-do rail on the right, numbers and charts in the main column. */
+.cockpit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;margin-bottom:18px}
+.cockpit .main{grid-column:1;grid-row:1;min-width:0}.cockpit .rail{grid-column:2;grid-row:1;margin:0;padding:18px}
+.rail ol{list-style:none;margin:8px 0 0;padding:0}.rail li+li{border-top:1px solid var(--line)}.rail p{margin:0}
+.count{background:var(--critical);color:#fff;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700}
+.item{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 4px;text-decoration:none;border-radius:8px}.item:hover{background:var(--surface2)}
+.item>*{color:var(--ink)}.item .dot{width:9px;height:9px;margin-top:6px;border-radius:99px;background:var(--warning)}.item.critical .dot{background:var(--critical)}.item.watch .dot{background:var(--watch)}
+.item .text{display:flex;flex-direction:column}.item b{font-size:13px;line-height:1.4}
+.rail .more{display:block;text-align:center;padding-top:10px;color:var(--accent);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.tile{margin:0;padding:16px}.tile .v{font-size:30px;font-weight:700;letter-spacing:-.03em}.tile svg{display:block;width:100%;height:30px;margin-top:6px}
+.race a{display:grid;grid-template-columns:120px minmax(0,1fr) 62px 48px;gap:12px;align-items:center;padding:9px 0;text-decoration:none}
+.race b{text-align:right}.race em{font-style:normal;font-weight:700;font-size:12px;text-align:right}
+.lane2{position:relative;height:14px;background:var(--surface2);border-radius:4px}.lane2 i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--good)}.lane2 i.warning{background:var(--warning)}.lane2 i.critical{background:var(--critical)}
+.lane2 u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-2px;background:var(--ink)}
+@media(max-width:1200px){.cockpit{grid-template-columns:minmax(0,1fr)}.cockpit .rail{grid-column:1;grid-row:1}.cockpit .main{grid-row:2}}
+@media(max-width:800px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.race a{grid-template-columns:96px minmax(0,1fr) 48px}.race b{display:none}}

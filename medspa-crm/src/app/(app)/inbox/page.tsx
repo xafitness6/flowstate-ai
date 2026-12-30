@@ -3,6 +3,7 @@ import { canSeeLocation, requireArea } from "@/lib/auth";
 import { sendMessage } from "@/lib/actions";
 import { fmtDay, fmtTime } from "@/lib/time";
 import { digits } from "@/lib/format";
+import { twilio } from "@/lib/env";
 import { Avatar, Flash, Header, locName, type Search } from "@/components/ui";
 
 const when = (iso: string) => `${fmtDay(iso)}, ${fmtTime(iso, "America/New_York")} ET`;
@@ -20,7 +21,7 @@ export default async function Inbox({ searchParams }: { searchParams: Search }) 
     <>
       <Header title="Conversations" sub="Texts, automated follow-ups and replies in one place" />
       <Flash sp={sp} />
-      <div className="flash warning">Messaging provider not connected: replies are queued here and not delivered.</div>
+      <div className="flash warning">{twilio() ? "Demo safety is on: texts only reach numbers on your allow list. Everything else stays queued." : "Messaging provider not connected: replies are queued here and not delivered."}</div>
       <div className="split" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1.7fr)" }}>
         <section className="card" style={{ maxHeight: 640, overflowY: "auto", padding: 8 }}>
           {list.map((t) => {
@@ -46,7 +47,7 @@ export default async function Inbox({ searchParams }: { searchParams: Search }) 
               {open.map((m) => (
                 <div key={m.id} style={{ alignSelf: m.direction === "out" ? "flex-end" : "flex-start", maxWidth: "80%" }}>
                   <div style={{ padding: "9px 14px", borderRadius: 16, background: m.direction === "out" ? "color-mix(in srgb, var(--accent) 20%, var(--surface))" : "var(--surface2)" }}>{m.body}</div>
-                  <div className="small muted">{when(m.at)}{m.auto && ` · auto: ${m.auto}`}{m.status === "queued" && " · queued"}</div>
+                  <div className="small muted">{when(m.at)}{m.auto && ` · auto: ${m.auto}`}{m.direction === "out" && ` · ${m.status}`}{m.error && `: ${m.error}`}</div>
                 </div>
               ))}
             </div>

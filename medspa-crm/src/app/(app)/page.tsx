@@ -3,7 +3,7 @@ import { requireArea, visibleLocations } from "@/lib/auth";
 import { breakdown, decisions, locationStats, trend, weeklyRevenue } from "@/lib/metrics";
 import { compact, money, pct } from "@/lib/format";
 import { parts } from "@/lib/time";
-import { Briefing, Board, Priority, VIEWS } from "@/components/DashViews";
+import { Briefing, Board, Cockpit, Priority, VIEWS } from "@/components/DashViews";
 import { RevenueChart } from "@/components/RevenueChart";
 import { Bars, Flash, Header, Kpi, Spark, type Search } from "@/components/ui";
 
@@ -46,7 +46,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
       {view === "briefing" && <Briefing todo={todo} atStake={atStake} all={!!sp.all} facts={facts} />}
       {view === "board" && <Board todo={todo} atStake={atStake} stats={stats} facts={facts} />}
 
-      {view !== "board" && (
+      {view === "cockpit" && (
+        <Cockpit todo={todo} atStake={atStake} all={!!sp.all} stats={stats} weekly={weekly} tiles={[
+          { k: "Month forecast", v: compact(facts.forecast), sub: `${pct(facts.forecast / (facts.goal || 1))} of ${compact(facts.goal)}` },
+          { k: "Revenue, 30 days", v: compact(t.cur.revenue), delta: t.revenue, sub: "vs prior 30", spark: weekly.slice(-8).map((w) => w.value) },
+          { k: "Visits, 30 days", v: t.cur.visits.toLocaleString("en-US"), delta: t.visits, sub: "vs prior 30" },
+          { k: "Average ticket", v: money(t.cur.ticket), delta: t.ticket, sub: "vs prior 30" },
+        ]} />
+      )}
+
+      {view !== "board" && view !== "cockpit" && (
         <section className="card">
           <div className="cardhead"><h2>Locations</h2><span className="small muted">weakest first</span></div>
           <div className="scroll">
@@ -73,13 +82,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
         </section>
       )}
 
+      {view !== "cockpit" && (
       <div className="grid">
         <Kpi k="Revenue, 30 days" v={compact(t.cur.revenue)} delta={t.revenue} sub="vs prior 30" spark={weekly.map((w) => w.value)} />
         <Kpi k="Average ticket" v={money(t.cur.ticket)} delta={t.ticket} sub="vs prior 30" />
         <Kpi k="Visits, 30 days" v={t.cur.visits.toLocaleString("en-US")} delta={t.visits} sub="vs prior 30" />
         <Kpi k="Rebooking rate" v={pct(avg("rebookRate"))} sub={`${total("newClients30")} new clients in 30 days`} />
       </div>
+      )}
 
+      {view !== "cockpit" && (
       <div className="split">
         <section className="card"><div className="cardhead"><h2>Revenue trend</h2><span className="small muted">16 weeks</span></div><RevenueChart data={weekly} /></section>
         <section className="card">
@@ -93,6 +105,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
           </tbody></table>
         </section>
       </div>
+      )}
 
       <div className="two">
         <section className="card"><div className="cardhead"><h2>Top services</h2><span className="small muted">30 days</span></div><Bars rows={services.slice(0, 6)} /></section>

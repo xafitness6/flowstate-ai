@@ -12,6 +12,7 @@ import { newClient, runTool, TOOLS } from "./voice";
 import { digits } from "./format";
 import { emit } from "./automations";
 import { seed } from "./seed";
+import { runJobs } from "./jobs";
 import { isDate, parts, zoned } from "./time";
 
 const f = (d: FormData, k: string) => String(d.get(k) ?? "").trim().slice(0, 1000);
@@ -57,7 +58,7 @@ export async function login(form: FormData) {
     redirect("/login?error=Wrong+email+or+password.");
   }
   attempts.delete(email);
-  await startSession(user.id);
+  await startSession(user);
   redirect(home(user.role));
 }
 
@@ -286,7 +287,7 @@ export async function saveCampaign(form: FormData) {
 
 export async function setLook(form: FormData) {
   const look = f(form, "look");
-  if (["noir", "ivory", "blush", "emerald"].includes(look)) (await cookies()).set("medspa_look", look, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+  if (["noir", "ivory", "blush", "emerald", "studio"].includes(look)) (await cookies()).set("medspa_look", look, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
 
@@ -336,4 +337,30 @@ export async function dragBooking(form: FormData) {
     reschedule(db, a!, zoned(parts(a!.start, loc.timezone).date, Math.floor(minutes / 60), minutes % 60, loc.timezone).toISOString(), f(form, "target"));
     return `moved ${a!.id}`;
   });
+}
+
+/** Anyone signed in: change their own password. Signs out every other device. */
+export async function changePassword(form: FormData) {
+  const { user } = await requireArea("schedule"); // every role has the schedule
+  const current = String(form.get("current") ?? ""), next = String(form.get("next") ?? "");
+  const fail = (m: string): never => redirect(`/account?error=${encodeURIComponent(m)}`);
+  if (!checkPassword(current, user.passwordHash)) fail("Current password is wrong.");
+  if (next.length < 10) fail("Use at least 10 characters.");
+  const updated = await mutate((db) => {
+    const me = db.staff.find((s) => s.id === user.id)!;
+    me.passwordHash = hashPassword(next);
+    me.sessionVersion = (me.sessionVersion ?? 0) + 1;
+    db.audit.push({ at: new Date().toISOString(), who: me.email, what: "changed password" });
+    return me;
+  });
+  await startSession(updated);
+  redirect("/account?ok=Password+changed.+Other+devices+are+signed+out.");
+}
+
+export async function runJobsNow(form: FormData) {
+  await requireArea("voice"); // owner only
+  void form;
+  const r = await runJobs();
+  revalidatePath("/", "layout");
+  redirect(`/connections?ok=${encodeURIComponent(`${r.reminders} reminders queued, ${r.sent} texts sent, ${r.failed} failed.`)}`);
 }

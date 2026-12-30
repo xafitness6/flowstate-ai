@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { Decision, LocationStats } from "@/lib/metrics";
 import { compact, money, pct } from "@/lib/format";
 import { Icon } from "./icons";
-import { Ring } from "./ui";
+import { RevenueChart } from "./RevenueChart";
+import { Ring, Spark } from "./ui";
 
 /** Three takes on the owner's front page. Same data, different emphasis. */
-export const VIEWS = [["priority", "Priority"], ["briefing", "Briefing"], ["board", "Location board"]] as const;
+export const VIEWS = [["priority", "Priority"], ["briefing", "Briefing"], ["board", "Location board"], ["cockpit", "Cockpit"]] as const;
 
 type Facts = { forecast: number; goal: number; mtd: number; booked14: number; mrr: number; members: number };
 type Props = { todo: Decision[]; atStake: number; facts: Facts };
@@ -160,5 +161,67 @@ export function Board({ todo, atStake, facts, stats }: Props & { stats: Location
         </div>
       </section>
     </>
+  );
+}
+
+type Tile = { k: string; v: string; sub: string; delta?: number; spark?: number[] };
+
+/** Numbers and charts up front like an operating console; decisions run down a to-do rail. */
+export function Cockpit({ todo, atStake, stats, tiles, weekly, all }: { todo: Decision[]; atStake: number; stats: LocationStats[]; tiles: Tile[]; weekly: { label: string; value: number }[]; all: boolean }) {
+  return (
+    <div className="cockpit">
+      <section className="rail card" aria-labelledby="decide">
+        <div className="cardhead"><h2 id="decide">Decide today</h2><span className="count">{todo.length}</span></div>
+        <p className="small muted">{money(atStake)} in play · most urgent first</p>
+        {!todo.length && <Empty />}
+        <ol>
+          {todo.slice(0, all ? todo.length : 7).map((d, i) => (
+            <li key={d.title}>
+              <Link className={`item ${d.severity}`} href={d.href}>
+                <span className="dot" aria-hidden="true" />
+                <span className="text"><b>{d.title}</b><span className="small muted">{i === 0 ? d.action : tone(d)}</span></span>
+                <strong>{compact(d.dollars)}</strong>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        {todo.length > 7 && <Link className="more" href={all ? "/?view=cockpit" : "/?view=cockpit&all=1"}>{all ? "Show fewer" : `Show all ${todo.length}`}</Link>}
+      </section>
+
+      <div className="main">
+        <div className="tiles">
+          {tiles.map((t) => (
+            <div className="card tile" key={t.k}>
+              <div className="small muted">{t.k}</div>
+              <div className="v">{t.v}</div>
+              <div className="small muted">
+                {t.delta !== undefined && Number.isFinite(t.delta) && <span className={`delta ${t.delta >= 0 ? "good" : "critical"}`}>{t.delta >= 0 ? "▲" : "▼"} {Math.abs(Math.round(t.delta * 100))}% </span>}
+                {t.sub}
+              </div>
+              {t.spark && <Spark values={t.spark} />}
+            </div>
+          ))}
+        </div>
+
+        <section className="card">
+          <div className="cardhead"><h2>Month goal by location</h2><span className="small muted">weakest first · marker is the goal</span></div>
+          <div className="race">
+            {stats.map((s) => {
+              const max = Math.max(...stats.map((x) => Math.max(x.goal, x.forecast)));
+              return (
+                <Link href={`/locations/${s.loc.id}`} key={s.loc.id}>
+                  <span>{s.loc.name}</span>
+                  <span className="lane2"><i className={health(s.attainment)} style={{ width: `${(s.forecast / max) * 100}%` }} /><u style={{ left: `${(s.goal / max) * 100}%` }} /></span>
+                  <b>{compact(s.forecast)}</b>
+                  <em className={health(s.attainment)}>{pct(s.attainment)}</em>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="card"><div className="cardhead"><h2>Revenue trend</h2><span className="small muted">16 weeks</span></div><RevenueChart data={weekly} /></section>
+      </div>
+    </div>
   );
 }

@@ -8,8 +8,8 @@ import { sessionSecret } from "./env";
 const COOKIE = "medspa_session";
 const sign = (v: string) => createHmac("sha256", sessionSecret()).update(v).digest("base64url");
 
-export async function startSession(staffId: string) {
-  const body = `${staffId}.${Date.now() + 12 * 3600_000}`;
+export async function startSession(staff: Staff) {
+  const body = `${staff.id}~${staff.sessionVersion ?? 0}.${Date.now() + 12 * 3600_000}`;
   (await cookies()).set(COOKIE, `${body}.${sign(body)}`, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600,
   });
@@ -19,12 +19,13 @@ export async function endSession() {
 }
 
 export async function currentUser(db: DB): Promise<Staff | null> {
-  const [id, exp, mac] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
+  const [who, exp, mac] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
   if (!mac) return null;
-  const good = sign(`${id}.${exp}`);
+  const good = sign(`${who}.${exp}`);
   if (mac.length !== good.length || !timingSafeEqual(Buffer.from(mac), Buffer.from(good))) return null;
   if (Number(exp) < Date.now()) return null;
-  return db.staff.find((s) => s.id === id && s.active) ?? null;
+  const [id, version] = who.split("~");
+  return db.staff.find((s) => s.id === id && s.active && String(s.sessionVersion ?? 0) === version) ?? null;
 }
 
 export type Area = "dashboard" | "schedule" | "clients" | "leads" | "calls" | "tasks" | "team" | "inventory" | "voice" | "marketing" | "reports" | "inbox" | "reviews" | "automations";
