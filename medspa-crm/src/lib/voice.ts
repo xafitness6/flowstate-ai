@@ -5,6 +5,7 @@ import { availability, book, BookingError, reschedule } from "./booking";
 import { mutate, newId, readDB } from "./store";
 import { fmtDay, fmtTime, isDate, parts, addDays } from "./time";
 import { digits } from "./format";
+import { emit } from "./automations";
 import { voiceKey } from "./env";
 
 const hash = (s: string) => createHash("sha256").update(s).digest();
@@ -124,6 +125,7 @@ async function run(name: string, a: Args): Promise<Record<string, unknown>> {
         client ??= newClient(fullName, phone, loc.id);
         const appt = book(db, { locationId: loc.id, serviceId: service.id, clientId: client.id, start: need(a, "start"), channel: "voice_agent" });
         if (isNew) db.clients.push(client);
+        emit(db, "booking_created", { phone, name: client.name, locationId: loc.id, start: appt.start, key: appt.id });
         for (const lead of db.leads) if (digits(lead.phone) === digits(phone) && lead.stage !== "won") Object.assign(lead, { stage: "consult_booked", clientId: client.id });
         db.audit.push({ at: new Date().toISOString(), who: "voice_agent", what: `booked ${appt.id}` });
         return { appointment_id: appt.id, confirmation: `${service.name} at ${loc.name}, ${say(appt.start, loc)}` };
@@ -153,6 +155,7 @@ async function run(name: string, a: Args): Promise<Record<string, unknown>> {
         const price = db.services.find((s) => interest.toLowerCase().includes(s.name.toLowerCase().split(" ")[0]))?.price ?? 300;
         const lead = { id: newId("ld"), name: who, phone, locationId: loc.id, source: "Phone (voice agent)", interest, stage: "new" as const, value: price * 3, createdAt: new Date().toISOString() };
         db.leads.push(lead);
+        emit(db, "lead_created", { phone, name: who, locationId: loc.id, key: lead.id });
         return { lead_id: lead.id };
       });
     }
@@ -174,7 +177,7 @@ async function run(name: string, a: Args): Promise<Record<string, unknown>> {
 
 export const newClient = (name: string, phone: string, locationId: string): Client => ({
   id: newId("cl"), name, phone, email: "", locationId, createdAt: new Date().toISOString(),
-  source: "Phone (voice agent)", tags: [], smsConsent: false, notes: [],
+  source: "Phone (voice agent)", tags: [], smsConsent: false, notes: [], consents: [],
 });
 
 /** End-of-call report from either platform. Safe to receive twice. */
@@ -207,6 +210,7 @@ export function logCall(input: {
     if (i >= 0) db.calls[i] = { ...record, id: db.calls[i].id, outcome: db.calls[i].outcome === "missed" ? "missed" : outcome };
     else {
       db.calls.push(record);
+      if (outcome === "missed" && digits(phone)) emit(db, "missed_call", { phone, name: client?.name ?? phone, locationId: record.locationId, key: record.id });
       if (outcome === "missed" && digits(phone))
         db.tasks.push({ id: newId("tk"), title: `Call back ${client?.name ?? phone} (missed call)`, phone, locationId: record.locationId, due: new Date().toISOString(), done: false, source: "voice_agent" });
     }

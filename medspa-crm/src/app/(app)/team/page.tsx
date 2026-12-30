@@ -38,7 +38,7 @@ export default async function Team({ searchParams }: { searchParams: Search }) {
               <td>{s.role === "provider" && manages(s) ? (
                 <form action={updateStaff} className="inline"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value={back} />
                   <input type="date" name="licenseExpires" defaultValue={s.licenseExpires} aria-label={`License date for ${s.name}`} /><button className="ghost">Save</button></form>
-              ) : s.licenseExpires ?? "—"}</td>
+              ) : s.licenseExpires ?? "None"}</td>
               <td><span className={`tag ${s.active ? "good" : "watch"}`}>{s.active ? "Active" : "Inactive"}</span></td>
               <td>{manages(s) && (
                 <form action={updateStaff}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value={back} />

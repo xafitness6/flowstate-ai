@@ -34,7 +34,7 @@ export default async function LocationPage({ params, searchParams }: { params: P
       )}
       <section className="card"><h2>Decisions for this location</h2>
         {!todo.length && <p className="good">✓ Nothing flagged.</p>}
-        {todo.map((d) => <p key={d.title}><span className={`tag ${d.severity}`}>{label(d.severity)}</span> <strong>{d.title}</strong> — {d.action}</p>)}
+        {todo.map((d) => <p key={d.title}><span className={`tag ${d.severity}`}>{label(d.severity)}</span> <strong>{d.title}</strong>: {d.action}</p>)}
       </section>
       <section className="card"><h2>Weekly revenue</h2><RevenueChart data={weeklyRevenue(db, ids)} /></section>
       <div className="two">

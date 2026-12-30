@@ -9,6 +9,7 @@ export type Staff = {
   id: string; name: string; email: string; role: Role; title: string;
   locationIds: string[]; active: boolean; passwordHash: string;
   licenseExpires?: string; // YYYY-MM-DD, clinical staff
+  commission?: number; // share of collected service revenue, providers
 };
 export type Service = { id: string; name: string; category: string; minutes: number; price: number };
 export type Client = {
@@ -16,12 +17,14 @@ export type Client = {
   createdAt: string; source: string; tags: string[]; smsConsent: boolean;
   membership?: { plan: string; monthly: number };
   notes: { at: string; by: string; text: string }[];
+  consents: string[];
 };
 export type ApptStatus = "booked" | "confirmed" | "completed" | "no_show" | "cancelled";
 export type Appointment = {
   id: string; locationId: string; clientId: string; providerId: string; serviceId: string;
   start: string; minutes: number; price: number; status: ApptStatus;
   channel: "front_desk" | "online" | "voice_agent";
+  payment?: string; used?: { item: string; qty: number; unit: string };
 };
 export type LeadStage = "new" | "contacted" | "consult_booked" | "won" | "lost";
 export type Lead = {
@@ -42,11 +45,28 @@ export type InventoryItem = {
   id: string; locationId: string; name: string; unit: string; onHand: number;
   reorderAt: number; unitCost: number; expires?: string;
 };
+export type Campaign = {
+  id: string; name: string; audience: string; locationId?: string; message: string;
+  recipients: number; createdAt: string; createdBy: string; status: "draft" | "ready";
+};
+export type Message = {
+  id: string; phone: string; name: string; locationId?: string; channel: "sms" | "web" | "voice";
+  direction: "in" | "out"; body: string; at: string;
+  status: "received" | "queued"; // nothing is transmitted until a messaging provider is connected
+  auto?: string; unread?: boolean;
+};
+export type Trigger = "booking_created" | "visit_completed" | "no_show" | "missed_call" | "lead_created";
+export type Automation = { id: string; name: string; trigger: Trigger; message: string; enabled: boolean; runs: number };
+export type Review = { id: string; locationId: string; author: string; rating: number; text: string; source: string; at: string; reply?: string };
 export type AuditEntry = { at: string; who: string; what: string };
 
 export type DB = {
   seededAt: string;
   locations: Location[]; staff: Staff[]; services: Service[]; clients: Client[];
   appointments: Appointment[]; leads: Lead[]; calls: Call[]; tasks: Task[];
-  inventory: InventoryItem[]; audit: AuditEntry[];
+  inventory: InventoryItem[]; audit: AuditEntry[]; campaigns: Campaign[];
+  messages: Message[]; automations: Automation[]; reviews: Review[];
 };
+
+export const CONSENTS = ["Privacy notice", "Treatment consent", "Photo release"];
+export const PAYMENTS = ["Card", "Cash", "Financing", "Gift card", "Membership credit"];

@@ -69,6 +69,9 @@ Minimal — just the project name.
 
 ---
 
+### [[medspa-crm/README.md]]
+Separate app (own package.json, not part of Flowstate): multi-location med spa CRM demo, voice agent API, Cloudflare deploy. Feature status in `medspa-crm/PARITY.md`.
+
 ## All Routes
 | Route | Description |
 |-------|-------------|

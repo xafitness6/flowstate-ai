@@ -1,7 +1,8 @@
-import type { Appointment, Call, Client, DB, InventoryItem, Lead, Location, Service, Staff, Task } from "./types";
+import type { Automation, Message, Review, Appointment, Call, Client, DB, InventoryItem, Lead, Location, Service, Staff, Task } from "./types";
 import { DAY, addDays, parts, weekday, zoned } from "./time";
 import { hashPassword } from "./password";
 import { demoPassword } from "./env";
+import { CONSENTS, PAYMENTS } from "./types";
 
 // Entirely fictional demo data, generated relative to "today" so dashboards always look current.
 export function seed(now = new Date()): DB {
@@ -57,6 +58,7 @@ export function seed(now = new Date()): DB {
       staff.push({
         id: id("st"), name: person(), email, role, title, locationIds: [l.id], active: true, passwordHash: pw,
         licenseExpires: license === undefined ? undefined : addDays(today, license),
+        commission: role === "provider" ? (title.includes("Esthetician") ? 0.15 : 0.22) : undefined,
       });
     add("manager", "Spa Director", `manager${k}@glow.demo`);
     add("front_desk", "Patient Coordinator", `frontdesk${k}@glow.demo`);
@@ -83,6 +85,7 @@ export function seed(now = new Date()): DB {
         id: id("cl"), name, phone: phone(n), email: `${name.toLowerCase().replace(" ", ".")}${n}@example.com`,
         locationId: l.id, createdAt: new Date(now.getTime() - Math.floor(rnd() * 420) * DAY).toISOString(),
         source: pick(sources), tags: rnd() < 0.08 ? ["VIP"] : [], smsConsent: rnd() < 0.85, notes: [],
+        consents: CONSENTS.filter((_, k) => rnd() < [0.99, 0.985, 0.6][k]),
         membership: member ? { plan: rnd() < 0.6 ? "Glow Club" : "Glow Club Elite", monthly: rnd() < 0.6 ? 149 : 299 } : undefined,
       };
       clients.push(c);
@@ -119,6 +122,10 @@ export function seed(now = new Date()): DB {
         });
       }
     }
+    for (const a of appointments) if (a.status === "completed" && !a.payment) a.payment = pick(PAYMENTS.slice(0, 3));
+    // Leave the latest visits open so there is something to check out.
+    appointments.filter((a) => a.locationId === l.id && a.status === "completed").sort((a, b) => b.start.localeCompare(a.start))
+      .slice(0, 3).forEach((a) => { a.status = "confirmed"; delete a.payment; });
     mine.slice(0, 6).forEach((c) => c.tags.includes("VIP") || c.tags.push("VIP"));
   });
 
@@ -164,5 +171,40 @@ export function seed(now = new Date()): DB {
       })),
   );
 
-  return { seededAt: now.toISOString(), locations, staff, services, clients, appointments, leads, calls, tasks, inventory, audit: [] };
+  return { seededAt: now.toISOString(), locations, staff, services, clients, appointments, leads, calls, tasks, inventory, audit: [], campaigns: [], ...engagement(now, locations, leads, calls, rnd) };
+}
+
+function engagement(now: Date, locations: Location[], leads: Lead[], calls: Call[], rnd: () => number) {
+  const ago = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
+  const automations: Automation[] = ([
+    ["Booking confirmation", "booking_created", "Hi {first}, you're booked at {location} for {time}. Reply C to confirm or R to reschedule. STOP to opt out.", true],
+    ["Missed-call text back", "missed_call", "Sorry we missed you. This is {location}. Reply here and we'll help you book.", true],
+    ["Review request", "visit_completed", "Thanks for visiting {location}, {first}. Would you share how it went? STOP to opt out.", true],
+    ["No-show recovery", "no_show", "We missed you today, {first}. Reply YES and we'll find a new time at {location}. STOP to opt out.", true],
+    ["New lead welcome", "lead_created", "Hi {first}, thanks for your interest in {location}. Would you like to book a consultation? STOP to opt out.", false],
+  ] as const).map(([name, trigger, message, enabled], i) => ({ id: `au_${i + 1}`, name, trigger, message, enabled, runs: enabled ? 40 + Math.floor(rnd() * 200) : 0 }));
+
+  const asks = ["Do you have anything this Saturday?", "How much is a full face of filler?", "Can I move my appointment to next week?", "Is HydraFacial okay before an event?", "Do you offer financing?"];
+  const messages: Message[] = leads.filter((l) => l.stage === "new" || l.stage === "contacted").slice(0, 14).flatMap((l, i) => {
+    const base = { phone: l.phone, name: l.name, locationId: l.locationId, channel: "sms" as const };
+    const first: Message = { ...base, id: `msg_${i}a`, direction: "in", body: `[Demo] ${asks[i % asks.length]}`, at: ago(2 + i * 5), status: "received", unread: i < 5 };
+    return l.stage === "contacted"
+      ? [first, { ...base, id: `msg_${i}b`, direction: "out" as const, body: "[Demo] Happy to help. Would you like a free consultation this week?", at: ago(1 + i * 5), status: "queued" as const }]
+      : [first];
+  });
+  for (const c of calls.filter((c) => c.outcome === "missed"))
+    messages.push({ id: `msg_${c.id}`, phone: c.phone, name: c.callerName ?? c.phone, locationId: c.locationId, channel: "sms", direction: "out",
+      body: "[Demo] Sorry we missed you. Reply here and we'll help you book.", at: c.startedAt, status: "queued", auto: "Missed-call text back" });
+
+  const praise = ["Natural results, my injector listened to everything.", "Spotless space and the staff remembered me.", "My skin has never looked better after the facial.", "Booking was easy and they ran on time."];
+  const gripes = ["Waited 25 minutes past my appointment time.", "Front desk never called me back.", "Pricing was not clear before the visit."];
+  const reviews: Review[] = locations.flatMap((l, li) => Array.from({ length: 14 }, (_, i) => {
+    const bad = rnd() < (li === 3 || li === 5 ? 0.28 : 0.06);
+    return {
+      id: `rv_${li}_${i}`, locationId: l.id, author: ["A.R.", "J.M.", "S.K.", "T.B.", "L.P.", "N.V."][Math.floor(rnd() * 6)], source: rnd() < 0.7 ? "Google" : "Yelp",
+      rating: bad ? 2 + Math.floor(rnd() * 2) : rnd() < 0.8 ? 5 : 4, text: `[Demo] ${bad ? gripes[i % gripes.length] : praise[i % praise.length]}`,
+      at: ago(12 + i * 60 + Math.floor(rnd() * 40)), reply: !bad && i > 2 ? "Thank you, we look forward to seeing you again." : undefined,
+    };
+  }));
+  return { automations, messages, reviews };
 }

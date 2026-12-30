@@ -70,11 +70,11 @@ export function book(db: DB, input: {
   return appt;
 }
 
-export function reschedule(db: DB, appt: Appointment, start: string) {
+export function reschedule(db: DB, appt: Appointment, start: string, providerId?: string) {
   if (appt.status !== "booked" && appt.status !== "confirmed") throw new BookingError("That appointment can no longer be moved.");
   const loc = db.locations.find((l) => l.id === appt.locationId)!;
   const service = db.services.find((s) => s.id === appt.serviceId)!;
-  const { provider, iso } = assign(db, loc, service, start, undefined, appt.id);
+  const { provider, iso } = assign(db, loc, service, start, providerId, appt.id);
   Object.assign(appt, { start: iso, providerId: provider.id, status: "booked" });
   return appt;
 }

@@ -26,7 +26,7 @@ export default async function Inventory({ searchParams }: { searchParams: Search
               <td>{flag(i) === 0 ? <span className="tag warning">! Reorder</span> : flag(i) === 1 ? <span className="tag watch">○ Expiring</span> : <span className="tag good">✓ OK</span>}</td>
               <td><form action={updateInventory} className="inline"><input type="hidden" name="id" value={i.id} /><input type="hidden" name="back" value={back} />
                 <input name="onHand" type="number" min="0" defaultValue={i.onHand} style={{ width: 90 }} aria-label={`${i.name} on hand`} /> {i.unit} <button className="ghost">Save</button></form></td>
-              <td className="n">{i.reorderAt}</td><td>{i.expires ?? "—"}</td><td className="n">{money(i.onHand * i.unitCost)}</td>
+              <td className="n">{i.reorderAt}</td><td>{i.expires ?? "None"}</td><td className="n">{money(i.onHand * i.unitCost)}</td>
             </tr>
           ))}</tbody>
         </table>

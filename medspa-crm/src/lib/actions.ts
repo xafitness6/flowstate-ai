@@ -1,15 +1,18 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import type { ApptStatus, DB, LeadStage, Role, Staff } from "./types";
+import { CONSENTS, PAYMENTS, type ApptStatus, type DB, type LeadStage, type Role, type Staff } from "./types";
+import { audience, AUDIENCES, type AudienceId } from "./segments";
+import { cookies } from "next/headers";
 import { canSeeLocation, endSession, home, requireArea, startSession, visibleClients, type Area } from "./auth";
 import { mutate, newId, readDB } from "./store";
 import { checkPassword, hashPassword } from "./password";
 import { book, BookingError, reschedule } from "./booking";
 import { newClient, runTool, TOOLS } from "./voice";
 import { digits } from "./format";
+import { emit } from "./automations";
 import { seed } from "./seed";
-import { isDate, zoned } from "./time";
+import { isDate, parts, zoned } from "./time";
 
 const f = (d: FormData, k: string) => String(d.get(k) ?? "").trim().slice(0, 1000);
 const num = (d: FormData, k: string) => {
@@ -71,7 +74,22 @@ export async function setStatus(form: FormData) {
     must(["confirmed", "completed", "no_show", "cancelled"].includes(status), "Unknown status.");
     must(a!.status === "booked" || a!.status === "confirmed", "That appointment is already closed.");
     if (status === "completed" || status === "no_show") must(Date.parse(a!.start) <= Date.now(), "That visit has not happened yet.");
+    if (status === "completed") {
+      const payment = f(form, "payment");
+      must(PAYMENTS.includes(payment), "Choose how they paid.");
+      a!.payment = payment;
+      const item = db.inventory.find((i) => i.id === f(form, "itemId") && i.locationId === a!.locationId);
+      if (item) {
+        const qty = num(form, "qty");
+        must(qty > 0 && qty <= item.onHand, `Only ${item.onHand} ${item.unit} of ${item.name} on hand.`);
+        item.onHand -= qty;
+        a!.used = { item: item.name, qty, unit: item.unit };
+      }
+    }
     a!.status = status;
+    const who = db.clients.find((c) => c.id === a!.clientId);
+    if (who?.smsConsent && (status === "completed" || status === "no_show"))
+      emit(db, status === "completed" ? "visit_completed" : "no_show", { phone: who.phone, name: who.name, locationId: a!.locationId, key: a!.id });
     return `${status} ${a!.id}`;
   });
 }
@@ -91,6 +109,8 @@ export async function createBooking(form: FormData) {
       clientId = c.id;
     }
     const a = book(db, { locationId, serviceId: f(form, "serviceId"), clientId, start: f(form, "start"), channel: "front_desk" });
+    const who = db.clients.find((c) => c.id === clientId)!;
+    emit(db, "booking_created", { phone: who.phone, name: who.name, locationId, start: a.start, key: a.id });
     return `booked ${a.id}`;
   });
 }
@@ -124,6 +144,7 @@ export async function updateClient(form: FormData) {
     const c = visibleClients(db, user).find((x) => x.id === f(form, "id"));
     must(c);
     if (f(form, "note")) c!.notes.push({ at: new Date().toISOString(), by: user.name, text: f(form, "note") });
+    if (form.has("consentForm")) c!.consents = CONSENTS.filter((x) => form.getAll("consents").includes(x));
     if (form.has("tags") && user.role !== "provider") c!.tags = f(form, "tags").split(",").map((t) => t.trim()).filter(Boolean);
     return `updated client ${c!.id}`;
   });
@@ -137,6 +158,7 @@ export async function addLead(form: FormData) {
     db.leads.push({ id, name: f(form, "name"), phone: `+1${digits(f(form, "phone"))}`, locationId: f(form, "locationId"),
       source: f(form, "source") || "Front desk", interest: f(form, "interest") || "General inquiry",
       value: num(form, "value"), stage: "new", createdAt: new Date().toISOString() });
+    emit(db, "lead_created", { phone: `+1${digits(f(form, "phone"))}`, name: f(form, "name"), locationId: f(form, "locationId"), key: id });
     return `added lead ${id}`;
   });
 }
@@ -245,4 +267,73 @@ export async function resetDemo(form: FormData) {
   await mutate((db) => void Object.assign(db, seed()));
   revalidatePath("/", "layout");
   redirect("/voice?ok=Demo+data+rebuilt+around+today.");
+}
+
+export async function saveCampaign(form: FormData) {
+  await change("marketing", form, (db, user) => {
+    const id = f(form, "audience") as AudienceId;
+    must(AUDIENCES.some((x) => x.id === id), "Pick an audience.");
+    const locationId = f(form, "locationId");
+    if (locationId) must(canSeeLocation(user, locationId));
+    must(f(form, "name") && f(form, "message"), "Name the campaign and write the message.");
+    const list = audience(db, user, id, locationId || undefined).filter((r) => r.client.smsConsent);
+    const campaignId = newId("cm");
+    db.campaigns.push({ id: campaignId, name: f(form, "name"), audience: id, locationId: locationId || undefined, message: f(form, "message"),
+      recipients: list.length, createdAt: new Date().toISOString(), createdBy: user.name, status: "ready" });
+    return `saved campaign ${campaignId}`;
+  });
+}
+
+export async function setLook(form: FormData) {
+  const look = f(form, "look");
+  if (["noir", "ivory", "blush", "emerald"].includes(look)) (await cookies()).set("medspa_look", look, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
+export async function sendMessage(form: FormData) {
+  await change("inbox", form, (db, user) => {
+    const phone = f(form, "phone");
+    const thread = db.messages.filter((m) => m.phone === phone);
+    const last = thread.at(-1);
+    must(last && (!last.locationId || canSeeLocation(user, last.locationId)));
+    must(f(form, "body"), "Write a message.");
+    for (const m of thread) m.unread = false;
+    db.messages.push({ id: newId("msg"), phone, name: last!.name, locationId: last!.locationId, channel: "sms", direction: "out", body: f(form, "body"), at: new Date().toISOString(), status: "queued" });
+    return `queued message`;
+  });
+}
+
+export async function saveAutomation(form: FormData) {
+  await change("automations", form, (db) => {
+    const a = db.automations.find((x) => x.id === f(form, "id"));
+    must(a, "Unknown automation.");
+    if (form.has("toggle")) a!.enabled = !a!.enabled;
+    else {
+      must(f(form, "message"), "The message cannot be empty.");
+      a!.message = f(form, "message");
+    }
+    return `automation ${a!.id}`;
+  });
+}
+
+export async function replyReview(form: FormData) {
+  await change("reviews", form, (db, user) => {
+    const r = db.reviews.find((x) => x.id === f(form, "id"));
+    must(r && canSeeLocation(user, r.locationId));
+    must(f(form, "reply"), "Write a reply.");
+    r!.reply = f(form, "reply");
+    return `replied to review ${r!.id}`;
+  });
+}
+
+/** Drop on the calendar: new provider column, new time from the vertical position. */
+export async function dragBooking(form: FormData) {
+  await change("schedule", form, (db, user) => {
+    const a = db.appointments.find((x) => x.id === f(form, "id"));
+    must(a && user.role !== "provider" && canSeeLocation(user, a.locationId));
+    const loc = db.locations.find((l) => l.id === a!.locationId)!;
+    const minutes = loc.openHour * 60 + Math.round(num(form, "offset") / 84 * 4) * 15; // 84px per hour
+    reschedule(db, a!, zoned(parts(a!.start, loc.timezone).date, Math.floor(minutes / 60), minutes % 60, loc.timezone).toISOString(), f(form, "target"));
+    return `moved ${a!.id}`;
+  });
 }
