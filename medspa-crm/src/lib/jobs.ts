@@ -2,6 +2,7 @@
 import { mutate, readDB } from "./store";
 import { emit } from "./automations";
 import { deliver } from "./delivery";
+import { syncSheet } from "./sheets";
 import type { DB } from "./types";
 
 function remindersDue(db: DB, now: number) {
@@ -28,5 +29,5 @@ export async function runJobs() {
       db.lastJobRun = new Date(now).toISOString();
       return list.length;
     });
-  return { reminders, ...(await deliver()) };
+  return { reminders, ...(await deliver()), sheet: await syncSheet() };
 }

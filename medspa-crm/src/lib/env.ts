@@ -29,5 +29,11 @@ export function stripe() {
   const currency = process.env.MEDSPA_CURRENCY === "cad" ? "cad" : "usd";
   return { key, webhookSecret, currency, deposit: Math.max(0, Math.round(Number(usd ?? 50) || 0)) };
 }
+export function sheets() {
+  const { GOOGLE_SERVICE_ACCOUNT_EMAIL: email, GOOGLE_PRIVATE_KEY: key, MEDSPA_SHEET_ID: sheetId, GOOGLE_API_BASE: base } = process.env;
+  if (!email || !key || !sheetId) return null;
+  const local = base?.startsWith("http://127.0.0.1:") ? base : null; // tests only
+  return { email, key: key.replace(/\\n/g, "\n"), sheetId, base: local ?? "https://sheets.googleapis.com", tokenUrl: local ? `${local}/token` : "https://oauth2.googleapis.com/token" };
+}
 export const jobsKey = () => process.env.MEDSPA_JOBS_KEY || null;
 export const publicUrl = () => process.env.MEDSPA_PUBLIC_URL?.replace(/\/$/, "") || null;

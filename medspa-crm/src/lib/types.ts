@@ -65,7 +65,28 @@ export type Automation = { id: string; name: string; trigger: Trigger; message: 
 export type Review = { id: string; locationId: string; author: string; rating: number; text: string; source: string; at: string; reply?: string };
 export type AuditEntry = { at: string; who: string; what: string };
 
+/** A provider's order for one client after assessing them. */
+export type Order = { id: string; clientId: string; locationId: string; services: string[]; assessedBy: string; at: string; validUntil: string; plan: string };
+export type Screening = { id: string; clientId: string; appointmentId: string; at: string; by: string; flags: string[] };
+export type Area_ = { area: string; units: number };
+export type Chart = {
+  id: string; appointmentId: string; clientId: string; locationId: string; providerId: string; at: string;
+  productId: string; lot: string; qty: number; areas: Area_[]; note: string; photoIds: string[];
+};
+export type ProductKind = "injectable" | "retail" | "consumable";
+export type Product = { id: string; name: string; kind: ProductKind; unit: string; cost: number; price: number; vendor: string };
+export type Purchase = { id: string; date: string; locationId: string; productId: string; qty: number; unitCost: number; lot: string; expires?: string; vendor: string };
+/** Stock that left the shelf other than through a chart. */
+export type Movement = { id: string; date: string; locationId: string; productId: string; qty: number; kind: "sale" | "waste" | "use"; price?: number; note?: string };
+/** Shelf count at the start of the current reconciliation period. */
+export type Opening = { locationId: string; productId: string; date: string; qty: number };
+export type Package = { id: string; clientId: string; locationId: string; serviceId: string; sessions: number; used: number; paid: number; at: string; expires: string };
+
 export type DB = {
+  orders: Order[]; screenings: Screening[]; charts: Chart[]; products: Product[]; purchases: Purchase[];
+  movements: Movement[]; openings: Opening[]; packages: Package[];
+  sheet?: { at: string; ok: boolean; message: string };
+  sheetState?: { sheetId: string; ids: string[]; counts: Record<string, number> };
   seededAt: string;
   locations: Location[]; staff: Staff[]; services: Service[]; clients: Client[];
   appointments: Appointment[]; leads: Lead[]; calls: Call[]; tasks: Task[];

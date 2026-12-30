@@ -176,3 +176,12 @@ header.page .tabs{margin:0}
 /* Keep the whole menu and sign out on one laptop screen. */
 nav .me a{display:inline;padding:0;border-radius:0;opacity:1}nav .me a:hover{background:none;text-decoration:underline}
 @media(min-width:801px) and (max-height:1050px){nav>div>a,nav a{padding-top:5px;padding-bottom:5px}.navgroup{margin-top:8px}.brand+small{margin-bottom:8px}nav{padding-top:16px;padding-bottom:12px}nav .me{padding-top:8px}.swatches{margin:6px 0}}
+
+.note{color:var(--muted);font-size:13px;margin:0 0 14px}
+.stack{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.stack textarea,.stack .row,.stack .facemap{width:100%}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}fieldset label{margin-right:16px}
+.facemap{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:18px;align-items:start}.facemap svg{width:100%}
+.photo{display:flex;flex-direction:column;gap:6px}.photo img,.shot{width:180px;border-radius:12px;border:1px solid var(--line)}
+@media(max-width:800px){.facemap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){nav .me form:last-child{display:none}}
+.facemap .row{gap:10px;margin-bottom:6px}

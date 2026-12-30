@@ -13,37 +13,8 @@ import { digits } from "./format";
 import { emit } from "./automations";
 import { seed } from "./seed";
 import { runJobs } from "./jobs";
+import { change, f, must, num } from "./change";
 import { isDate, parts, zoned } from "./time";
-
-const f = (d: FormData, k: string) => String(d.get(k) ?? "").trim().slice(0, 1000);
-const num = (d: FormData, k: string) => {
-  const n = Number(f(d, k));
-  if (!f(d, k) || !Number.isFinite(n) || n < 0) throw new BookingError(`Enter a valid number for ${k}.`);
-  return n;
-};
-const must = (ok: unknown, message = "You do not have access to that.") => {
-  if (!ok) throw new BookingError(message);
-};
-
-/** Authorize, apply one change, record it, and return to the page with a result message. */
-async function change(area: Area, form: FormData, fn: (db: DB, user: Staff) => string) {
-  const { user } = await requireArea(area);
-  const back = /^\/(?!\/)[\w\-/?=&%.]*$/.test(f(form, "back")) ? f(form, "back") : home(user.role);
-  let key = "ok", message: string;
-  try {
-    message = await mutate((db) => {
-      const what = fn(db, user);
-      db.audit.push({ at: new Date().toISOString(), who: user.email, what });
-      return "Saved.";
-    });
-  } catch (e) {
-    if (!(e instanceof BookingError)) throw e;
-    key = "error";
-    message = e.message;
-  }
-  revalidatePath("/", "layout");
-  redirect(`${back}${back.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(message)}`);
-}
 
 const attempts = new Map<string, { n: number; until: number }>();
 

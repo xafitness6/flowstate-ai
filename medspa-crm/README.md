@@ -52,6 +52,11 @@ You create the accounts and keys; variable names are in `.env.example`. The owne
 
 Neither has been run against the real provider yet: the tests use a local stand-in for Twilio and signed sample events for Stripe.
 
+## Google Sheets (sheet of truth)
+
+Set the three Google variables in `.env.example`, share a blank sheet with the service account, then press **Sync Google Sheet now** on Connections (the scheduled job also syncs).
+You edit **Products**, **Purchases** and **Shelf counts**; the CRM rewrites the other tabs. Screening answers and photos are never sent. Not yet run against real Google: `npm run test:sheets` uses a local stand-in.
+
 ## Before any real patient data
 
 This is a demo. It is not HIPAA compliant. At minimum you would need: signed BAAs with hosting, voice, SMS and AI vendors;

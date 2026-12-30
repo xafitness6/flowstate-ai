@@ -1,3 +1,6 @@
+import { needsOrder, orderFor } from "./clinical";
+import { isShort, ledger } from "./stock";
+import { recall } from "./recall";
 import type { Appointment, DB, Location } from "./types";
 import { DAY, addDays, parts, weekday } from "./time";
 import { money, pct } from "./format";
@@ -155,6 +158,31 @@ export function decisions(db: DB, stats: LocationStats[], now = new Date()): Dec
       severity: "warning", title: `${unsigned.length} visits this week are missing a signed treatment consent`,
       why: "Treating without consent on file is a liability.", action: "Collect signatures before these clients are seen.",
       href: "/clients?filter=unsigned", dollars: sum(unsigned), basis: "booked revenue affected",
+    });
+
+  const short = ledger(db, ids, now).filter(isShort);
+  if (short.length)
+    out.push({
+      severity: "critical", title: `${short.length} shelves do not add up`,
+      why: short.slice(0, 3).map((l) => `${Math.round(-l.gap)} ${l.product.unit} of ${l.product.name} at ${db.locations.find((x) => x.id === l.locationId)!.name}`).join("; "),
+      action: "Recount, then check charts and the waste log for that product.",
+      href: "/products", dollars: short.reduce((a, l) => a - l.gap * l.product.cost, 0), basis: "missing stock at cost",
+    });
+
+  const noOrder = appts.filter((a) => ids.has(a.locationId) && upcoming(a) && Date.parse(a.start) > t && Date.parse(a.start) < t + 7 * DAY &&
+    needsOrder(db.services.find((s) => s.id === a.serviceId)) && !orderFor(db, a.clientId, a.serviceId, a.start));
+  if (noOrder.length)
+    out.push({
+      severity: "critical", title: `${noOrder.length} treatments this week have no provider order`,
+      why: "They cannot be charted until an NP or physician assesses the client.", action: "Book assessments before the visit day.",
+      href: "/clinic", dollars: sum(noOrder), basis: "booked revenue affected",
+    });
+
+  const due = recall(db, ids, now);
+  if (due.length)
+    out.push({
+      severity: "watch", title: `${due.length} clients are due to rebook`, why: "Their last treatment has run its course and nothing is booked.",
+      action: "Work the rebooking list.", href: "/recall", dollars: due.reduce((a, d) => a + d.price, 0), basis: "one more visit each",
     });
 
   const rank = { critical: 0, warning: 1, watch: 2 };

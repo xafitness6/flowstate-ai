@@ -3,22 +3,23 @@ import path from "node:path";
 import { cache } from "react";
 import type { DB } from "./types";
 import { seed } from "./seed";
+import { upgrade } from "./clinicseed";
 
 // Two drivers: Cloudflare D1 when running on Workers, otherwise a local JSON file.
 // The whole demo is one versioned, gzipped document. Fine for a proof of concept, not for production.
-const onWorkers = () => globalThis.navigator?.userAgent === "Cloudflare-Workers";
+export const onWorkers = () => globalThis.navigator?.userAgent === "Cloudflare-Workers";
 export const storageKind = () => (onWorkers() ? "Cloudflare D1" : "local file");
 const file = () => path.join(process.cwd(), ".data", "db.json");
 
 type D1 = {
   prepare(sql: string): {
-    bind(...v: unknown[]): { run(): Promise<{ meta: { changes: number } }> };
+    bind(...v: unknown[]): { run(): Promise<{ meta: { changes: number } }>; first<T>(): Promise<T | null> };
     first<T>(): Promise<T | null>;
     run(): Promise<unknown>;
   };
 };
 
-async function d1(): Promise<D1> {
+export async function d1(): Promise<D1> {
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const db = (getCloudflareContext().env as { DB?: D1 }).DB;
   if (!db) throw new Error("D1 binding DB is missing (see wrangler.jsonc)");
@@ -46,10 +47,10 @@ async function load(): Promise<Snapshot> {
       await db.prepare("INSERT OR IGNORE INTO medspa_state (id, version, data) VALUES ('main', 1, ?)").bind(await pack(seed())).run();
       row = (await select.first<{ version: number; data: string }>())!;
     }
-    return { version: row.version, data: await unpack(row.data) };
+    return { version: row.version, data: upgrade(await unpack(row.data)) };
   }
   try {
-    return { data: JSON.parse(await fs.readFile(file(), "utf8")), version: 0 };
+    return { data: upgrade(JSON.parse(await fs.readFile(file(), "utf8"))), version: 0 };
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
     const data = seed();

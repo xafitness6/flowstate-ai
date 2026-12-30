@@ -1,22 +1,25 @@
 import { requireArea } from "@/lib/auth";
 import { runJobsNow } from "@/lib/actions";
-import { jobsKey, publicUrl, stripe, twilio } from "@/lib/env";
+import { jobsKey, publicUrl, sheets, stripe, twilio } from "@/lib/env";
+import { syncNow } from "@/lib/clinic-actions";
 import { Flash, Header, type Search } from "@/components/ui";
 
 export default async function Connections({ searchParams }: { searchParams: Search }) {
   const { db } = await requireArea("voice");
   const base = publicUrl() ?? "https://your-app-address";
-  const sms = twilio(), pay = stripe();
+  const sms = twilio(), pay = stripe(), sheet = sheets();
   const rows = [
     { name: "Voice agent", on: true, what: "Books, moves and cancels visits by phone.", url: `${base}/api/voice/tools/<tool>` },
     { name: "Texting (Twilio)", on: !!sms, what: sms ? `On, limited to ${sms.allow.size} allow-listed number(s). Replies and STOP arrive by webhook.` : "Off. Texts queue in Conversations.", url: `${base}/api/webhooks/twilio` },
     { name: "Deposits (Stripe test mode)", on: !!pay, what: pay ? `On: $${pay.deposit} deposit at online booking.` : "Off. Only test keys are accepted.", url: `${base}/api/webhooks/stripe` },
+    { name: "Google Sheets (sheet of truth)", on: !!sheet && db.sheet?.ok !== false, what: !sheet ? "Off. Needs a Google service account and a sheet shared with it." : db.sheet ? `${db.sheet.message} Last tried ${new Date(db.sheet.at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET.` : "Set up. Not synced yet.", url: sheet ? `https://docs.google.com/spreadsheets/d/${sheet.sheetId}` : "MEDSPA_SHEET_ID" },
     { name: "Scheduled jobs", on: !!jobsKey(), what: db.lastJobRun ? `Last reminders queued ${new Date(db.lastJobRun).toLocaleString("en-US", { timeZone: "America/New_York" })} ET.` : "Day-before reminders and sending, every 10 minutes on Cloudflare.", url: `${base}/api/jobs/run` },
   ];
   const failed = db.messages.filter((m) => m.status === "failed");
   return (
     <>
       <Header title="Connections" sub="What is wired up, and the addresses to paste into each provider">
+        <form action={syncNow}><button className="ghost">Sync Google Sheet now</button></form>
         <form action={runJobsNow}><button>Run scheduled jobs now</button></form>
       </Header>
       <Flash sp={await searchParams} />

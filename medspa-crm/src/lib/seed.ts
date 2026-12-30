@@ -3,6 +3,7 @@ import { DAY, addDays, parts, weekday, zoned } from "./time";
 import { hashPassword } from "./password";
 import { demoPassword } from "./env";
 import { CONSENTS, PAYMENTS } from "./types";
+import { upgrade } from "./clinicseed";
 
 // Entirely fictional demo data, generated relative to "today" so dashboards always look current.
 export function seed(now = new Date()): DB {
@@ -171,7 +172,7 @@ export function seed(now = new Date()): DB {
       })),
   );
 
-  return { seededAt: now.toISOString(), locations, staff, services, clients, appointments, leads, calls, tasks, inventory, audit: [], campaigns: [], ...engagement(now, locations, leads, calls, rnd) };
+  return upgrade({ seededAt: now.toISOString(), locations, staff, services, clients, appointments, leads, calls, tasks, inventory, audit: [], campaigns: [], ...engagement(now, locations, leads, calls, rnd) } as unknown as DB, now);
 }
 
 function engagement(now: Date, locations: Location[], leads: Lead[], calls: Call[], rnd: () => number) {
