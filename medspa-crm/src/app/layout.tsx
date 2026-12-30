@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Aurelia | Med spa command", descript
 
 export default async function Root({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-look={(await cookies()).get("medspa_look")?.value ?? "ivory"} className={sans.variable}>
+    <html lang="en" data-look={(await cookies()).get("medspa_look")?.value ?? "studio"} className={sans.variable}>
       <body>{children}</body>
     </html>
   );

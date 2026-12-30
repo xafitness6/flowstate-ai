@@ -14,12 +14,12 @@ const GROUPS: { title: string; links: [Area, string, string, string][] }[] = [
   { title: "Growth", links: [["leads", "/leads", "Lead pipeline", "funnel"], ["calls", "/calls", "Voice calls", "phone"], ["marketing", "/marketing", "Marketing", "spark"], ["reviews", "/reviews", "Reputation", "star"], ["automations", "/automations", "Automations", "bolt"]] },
   { title: "Operations", links: [["team", "/team", "Team", "team"], ["inventory", "/inventory", "Inventory", "box"], ["voice", "/voice", "Voice agent", "mic"], ["voice", "/connections", "Connections", "bolt"]] },
 ];
-const SWATCH = { ivory: "#f1e9da", noir: "#151311", blush: "#d98ba0", emerald: "#10b981", studio: "#5b45e0" };
+const SWATCH = { studio: "#d9d9d6", ivory: "#f1e9da", noir: "#151311", blush: "#d98ba0", emerald: "#10b981" };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser(await readDB());
   if (!user) redirect("/login");
-  const look = (await cookies()).get("medspa_look")?.value ?? "ivory";
+  const look = (await cookies()).get("medspa_look")?.value ?? "studio";
   const groups = GROUPS.map((g) => ({ title: g.title, links: g.links.filter(([a]) => ACCESS[user.role].includes(a)).map(([, href, text, icon]) => ({ href, text, icon })) })).filter((g) => g.links.length);
   return (
     <div className="shell">

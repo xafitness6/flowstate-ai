@@ -10,14 +10,14 @@ Original code and design. No GoHighLevel code, assets or branding is used.
 | Calendars and booking | Works | Provider calendar, drag to move, no double booking |
 | Public online booking | Works | `/book` |
 | Contacts, tags, notes, segments | Works | Includes consent tracking |
-| Conversations inbox | Needs provider | SMS provider (for example Twilio). Replies queue, inbound is demo data |
-| Workflow automations | Partly | Five fixed triggers, editable text, on/off. No visual builder, delays or branching |
+| Conversations inbox | Needs your keys | Twilio send and receive are built, with STOP handling and an allow list. Without keys, replies queue |
+| Workflow automations | Partly | Six fixed triggers including a day-before reminder, editable text, on/off. No visual builder, delays or branching |
 | Email and SMS campaigns | Needs provider | Audiences, consent filtering and saved drafts work; sending does not. No email editor |
 | Voice AI | Needs provider | Webhooks and tools for Vapi, Retell or plain HTTP; you bring the agent |
 | Reputation / reviews | Partly | Ratings and saved replies on demo reviews. No Google or Yelp sync |
 | Reporting | Works | Location revenue, commissions, lead sources, CSV |
 | Inventory and provider licences | Works | Not part of typical all-in-one CRMs |
-| Payments and invoicing | Not built | Checkout records the payment method only. Stripe or a POS would be needed |
+| Payments and invoicing | Partly | Stripe test-mode deposit at online booking. In-spa checkout records the method only. No invoices |
 | Memberships | Partly | Shown and reported; no recurring billing |
 | Funnels, website builder, forms and surveys | Not built | |
 | Courses, communities, social planner, mobile app | Not built | The web app has a phone layout |

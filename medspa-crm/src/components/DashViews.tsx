@@ -6,7 +6,7 @@ import { RevenueChart } from "./RevenueChart";
 import { Ring, Spark } from "./ui";
 
 /** Three takes on the owner's front page. Same data, different emphasis. */
-export const VIEWS = [["priority", "Priority"], ["briefing", "Briefing"], ["board", "Location board"], ["cockpit", "Cockpit"]] as const;
+export const VIEWS = [["cockpit", "Cockpit"], ["priority", "Priority"], ["briefing", "Briefing"], ["board", "Location board"]] as const;
 
 type Facts = { forecast: number; goal: number; mtd: number; booked14: number; mrr: number; members: number };
 type Props = { todo: Decision[]; atStake: number; facts: Facts };
@@ -77,7 +77,7 @@ export function Priority({ todo, atStake, facts, all }: Props & { all: boolean }
         {todo.length > 3 && (
           <ol className="card queue" start={4}>
             <Queue items={todo.slice(3, all ? todo.length : 6)} from={4} />
-            {todo.length > 6 && <li className="more"><Link href={all ? "/" : "/?all=1"}>{all ? "Show fewer" : `Show all ${todo.length} decisions`}</Link></li>}
+            {todo.length > 6 && <li className="more"><Link href={all ? "/?view=priority" : "/?view=priority&all=1"}>{all ? "Show fewer" : `Show all ${todo.length} decisions`}</Link></li>}
           </ol>
         )}
       </section>
@@ -185,7 +185,7 @@ export function Cockpit({ todo, atStake, stats, tiles, weekly, all }: { todo: De
             </li>
           ))}
         </ol>
-        {todo.length > 7 && <Link className="more" href={all ? "/?view=cockpit" : "/?view=cockpit&all=1"}>{all ? "Show fewer" : `Show all ${todo.length}`}</Link>}
+        {todo.length > 7 && <Link className="more" href={all ? "/" : "/?all=1"}>{all ? "Show fewer" : `Show all ${todo.length}`}</Link>}
       </section>
 
       <div className="main">

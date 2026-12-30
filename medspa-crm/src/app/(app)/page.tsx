@@ -30,14 +30,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/New_York" }).format(new Date()));
 
   const attainment = total("forecast") / (total("goal") || 1);
-  const view = VIEWS.some(([v]) => v === sp.view) ? sp.view! : "priority";
+  const view = VIEWS.some(([v]) => v === sp.view) ? sp.view! : "cockpit";
   const facts = { forecast: total("forecast"), goal: total("goal"), mtd: total("mtd"), booked14: total("booked14"), mrr: total("mrr"), members: total("members") };
 
   return (
     <>
       <Header title={`Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${user.name.split(" ")[0]}`} sub={`${stats.length} location${stats.length === 1 ? "" : "s"} · ${today.length} visits today · ${today.filter((a) => a.status === "completed").length} checked out`}>
         <div className="tabs" role="group" aria-label="Dashboard layout">
-          {VIEWS.map(([v, name]) => <Link key={v} href={v === "priority" ? "/" : `/?view=${v}`} aria-current={view === v}>{name}</Link>)}
+          {VIEWS.map(([v, name]) => <Link key={v} href={v === "cockpit" ? "/" : `/?view=${v}`} aria-current={view === v}>{name}</Link>)}
         </div>
       </Header>
       <Flash sp={sp} />

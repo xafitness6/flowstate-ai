@@ -8,6 +8,7 @@ Self-contained Next.js app. All people, numbers and reviews are fictional demo d
 npm install
 npm run dev        # http://localhost:3200
 npm test           # voice API checks against the running dev server
+npm run test:wiring  # texting, jobs and webhooks; start the server after `. scripts/wiring.env`
 ```
 
 Local logins (password `glow-demo`): `owner@`, `manager1@`, `frontdesk1@`, `provider1@` at `glow.demo`.
@@ -29,6 +30,7 @@ cd medspa-crm && npm install && npx wrangler login && npm run cf:build && npm ru
 
 Then, **before opening the site**, add three secrets (Worker, Settings, Variables and Secrets):
 `MEDSPA_SESSION_SECRET`, `MEDSPA_DEMO_PASSWORD`, `MEDSPA_VOICE_API_KEY`. See `.env.example`.
+A cron trigger in `wrangler.jsonc` runs the scheduled jobs every 10 minutes once `MEDSPA_JOBS_KEY` is set.
 The D1 database is created on first deploy and the demo data on first visit.
 
 ## Connect the voice agent
@@ -38,6 +40,15 @@ Send `Authorization: Bearer <MEDSPA_VOICE_API_KEY>`.
 
 - Vapi: set the server URL to `/api/voice/vapi`; get function definitions from `/api/voice/manifest`.
 - Retell: point custom functions and the call webhook at `/api/voice/retell`, and set `RETELL_API_KEY`.
+
+## Connect texting and deposits (optional)
+
+You create the accounts and keys; variable names are in `.env.example`. The owner's **Connections** page shows what is on and which address to paste where.
+
+- **Twilio:** texts are only ever sent to numbers in `MEDSPA_SMS_ALLOWLIST`, so demo data cannot text strangers. STOP and START are honoured.
+- **Stripe:** test keys only (`sk_test_`). Online booking then asks for a deposit on Stripe's hosted page.
+
+Neither has been run against the real provider yet: the tests use a local stand-in for Twilio and signed sample events for Stripe.
 
 ## Before any real patient data
 

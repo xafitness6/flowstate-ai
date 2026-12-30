@@ -1,9 +1,9 @@
 :root{--sans:var(--font-sans),system-ui,-apple-system,"Segoe UI",sans-serif}
 /* Five looks. Ivory is the default. */
-[data-look=studio]{color-scheme:light;--bg:#f4f3f8;--glow:none;--surface:#fff;--surface2:#f5f4fa;--ink:#17152b;--muted:#646079;--line:#e8e6f0;
---accent:#4f39d9;--accent-ink:#fff;--series:#5b45e0;--side:#fff;--side-ink:#312e47;--critical:#c02b45;--warning:#a35a00;--good:#10714a;--watch:#2f63c0;--shadow:0 1px 2px #1b17400d,0 8px 24px -18px #1b174040}
-[data-look=studio] .brand{color:var(--accent)}[data-look=studio] nav a:hover{background:var(--surface2)}[data-look=studio] nav a[aria-current=page]{background:#4f39d914;color:var(--accent);box-shadow:none;font-weight:700}
-[data-look=studio] .swatches button{border-color:#17152b30}[data-look=studio] .swatches button[aria-pressed=true]{border-color:var(--ink)}[data-look=studio] nav .me{border-top-color:var(--line)}
+[data-look=studio]{color-scheme:light;--bg:#f5f5f4;--glow:none;--surface:#fff;--surface2:#f4f4f3;--ink:#18181b;--muted:#63636b;--line:#e6e6e4;
+--accent:#26262b;--accent-ink:#fff;--series:#55555e;--side:#fff;--side-ink:#3a3a40;--critical:#c02b45;--warning:#a35a00;--good:#10714a;--watch:#2f63c0;--shadow:0 1px 2px #0000000a,0 8px 24px -18px #00000033}
+[data-look=studio] .brand{color:var(--accent)}[data-look=studio] nav a:hover{background:var(--surface2)}[data-look=studio] nav a[aria-current=page]{background:#18181b0f;color:var(--accent);box-shadow:none;font-weight:700}
+[data-look=studio] .swatches button{border-color:#18181b30}[data-look=studio] .swatches button[aria-pressed=true]{border-color:var(--ink)}[data-look=studio] nav .me{border-top-color:var(--line)}
 [data-look=studio] .card{border-radius:12px}[data-look=studio] .menubtn{border-color:var(--line)}
 [data-look=noir]{color-scheme:dark;--bg:#0f0e0d;--glow:radial-gradient(1100px 500px at 75% -10%,#c9a96a1f,transparent 60%);--surface:#181614;--surface2:#211e1b;--ink:#f3eee4;--muted:#a49c8e;--line:#2d2925;
 --accent:#c9a96a;--accent-ink:#17130b;--series:#c9a96a;--side:#0a0909;--side-ink:#d9d2c5;--critical:#ff8a80;--warning:#e7b25a;--good:#7ccf93;--watch:#9bb4cc;--shadow:0 20px 40px -28px #000}
@@ -173,3 +173,6 @@ header.page .tabs{margin:0}
 .lane2 u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-2px;background:var(--ink)}
 @media(max-width:1200px){.cockpit{grid-template-columns:minmax(0,1fr)}.cockpit .rail{grid-column:1;grid-row:1}.cockpit .main{grid-row:2}}
 @media(max-width:800px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.race a{grid-template-columns:96px minmax(0,1fr) 48px}.race b{display:none}}
+/* Keep the whole menu and sign out on one laptop screen. */
+nav .me a{display:inline;padding:0;border-radius:0;opacity:1}nav .me a:hover{background:none;text-decoration:underline}
+@media(min-width:801px) and (max-height:1050px){nav>div>a,nav a{padding-top:5px;padding-bottom:5px}.navgroup{margin-top:8px}.brand+small{margin-bottom:8px}nav{padding-top:16px;padding-bottom:12px}nav .me{padding-top:8px}.swatches{margin:6px 0}}
