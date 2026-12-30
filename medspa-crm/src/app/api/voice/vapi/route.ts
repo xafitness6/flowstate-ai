@@ -27,6 +27,7 @@ export async function POST(req: Request) {
       summary: msg.analysis?.summary ?? msg.summary ?? "",
       transcript: msg.artifact?.transcript ?? msg.transcript,
       recordingUrl: msg.artifact?.recordingUrl ?? msg.recordingUrl,
+      disposition: msg.analysis?.structuredData?.disposition,
     });
   }
   return Response.json({});

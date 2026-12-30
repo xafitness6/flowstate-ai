@@ -1,12 +1,14 @@
 // The tools a voice agent can call. One implementation behind the Vapi, Retell and plain HTTP routes.
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { CallOutcome, Client, DB, Location } from "./types";
+import { DISPOSITIONS, type CallOutcome, type Client, type DB, type Disposition, type Location } from "./types";
 import { availability, book, BookingError, reschedule } from "./booking";
 import { mutate, newId, readDB } from "./store";
 import { fmtDay, fmtTime, isDate, parts, addDays } from "./time";
 import { digits } from "./format";
 import { emit } from "./automations";
-import { voiceKey } from "./env";
+import { publicUrl, stripe, voiceKey } from "./env";
+import { depositCheckout } from "./payments";
+import { deliver } from "./delivery";
 
 const hash = (s: string) => createHash("sha256").update(s).digest();
 
@@ -32,6 +34,7 @@ export const TOOLS: Tool[] = ((): Tool[] => {
     { name: "book_appointment", description: "Book a time. Confirm details with the caller first.", params: { location, service, start, name: s("Caller's full name"), phone }, required: ["location", "service", "start", "name", "phone"] },
     { name: "reschedule_appointment", description: "Move an existing appointment.", params: { appointment_id, phone, start }, required: ["appointment_id", "phone", "start"] },
     { name: "cancel_appointment", description: "Cancel an existing appointment.", params: { appointment_id, phone }, required: ["appointment_id", "phone"] },
+    { name: "send_deposit_link", description: "Text a secure deposit payment link for an appointment. Ask permission to text first. Never take card numbers by voice.", params: { appointment_id, phone, caller_agreed_to_text: s("'yes' only if the caller agreed to receive the text") }, required: ["appointment_id", "phone", "caller_agreed_to_text"] },
     { name: "capture_lead", description: "Save an interested caller who is not ready to book.", params: { location, name: s("Caller's name"), phone, interest: s("What they are interested in") }, required: ["location", "name", "phone"] },
     { name: "request_callback", description: "Ask a human to call back. Use for medical questions, complaints, or anything you are unsure about.", params: { location, name: s("Caller's name"), phone, reason: s("Why they need a person") }, required: ["phone", "reason"] },
   ];
@@ -145,6 +148,33 @@ async function run(name: string, a: Args): Promise<Record<string, unknown>> {
         db.audit.push({ at: new Date().toISOString(), who: "voice_agent", what: `cancelled ${appt.id}` });
         return { cancelled: true };
       });
+    case "send_deposit_link": {
+      if (str(a, "caller_agreed_to_text").toLowerCase() !== "yes") throw new BookingError("Ask the caller if we may text them the link first.");
+      const cfg = stripe(), origin = publicUrl();
+      const unavailable = "I can't send a payment link right now. Offer to have someone call back.";
+      if (!cfg?.deposit || !origin) throw new BookingError(unavailable);
+      const db = await readDB();
+      const appt = ownAppointment(db, a);
+      if (appt.status !== "booked" && appt.status !== "confirmed") throw new BookingError("That appointment is not open for a deposit.");
+      if (appt.deposit?.status === "paid") return { already_paid: true };
+      const client = db.clients.find((c) => c.id === appt.clientId)!;
+      const service = db.services.find((s) => s.id === appt.serviceId)!;
+      const checkout = await depositCheckout({ appointmentId: appt.id, label: service.name, origin, phone: client.phone });
+      if (!checkout) throw new BookingError(unavailable);
+      await mutate((db) => {
+        const x = db.appointments.find((y) => y.id === appt.id)!;
+        if (x.deposit?.status === "paid") return;
+        x.deposit = { amount: checkout.amount, status: "requested" };
+        db.clients.find((c) => c.id === client.id)!.smsConsent = true;
+        const id = `msg_deposit_${appt.id}`; // one text per appointment
+        if (!db.messages.some((m) => m.id === id))
+          db.messages.push({ id, phone: client.phone, name: client.name, locationId: appt.locationId, channel: "sms", direction: "out", status: "queued", at: new Date().toISOString(),
+            body: `Here is your secure link for the $${checkout.amount} deposit: ${checkout.url} Reply STOP to opt out.` });
+        db.audit.push({ at: new Date().toISOString(), who: "voice_agent", what: `deposit_link ${appt.id}` });
+      });
+      await deliver();
+      return { amount: checkout.amount, message: "The link is on its way by text." };
+    }
     case "capture_lead": {
       const phone = phoneArg(a), who = need(a, "name");
       return mutate((db) => {
@@ -183,7 +213,7 @@ export const newClient = (name: string, phone: string, locationId: string): Clie
 /** End-of-call report from either platform. Safe to receive twice. */
 export function logCall(input: {
   externalId: string; phone: string; durationSec: number; summary: string; transcript?: string;
-  recordingUrl?: string; startedAt?: string;
+  recordingUrl?: string; startedAt?: string; disposition?: unknown;
 }) {
   return mutate((db) => {
     const phone = input.phone || "unknown";
@@ -201,6 +231,7 @@ export function logCall(input: {
       id: newId("call"), externalId: input.externalId, phone, callerName: client?.name ?? lead?.name,
       locationId: task?.locationId ?? lead?.locationId ?? client?.locationId,
       startedAt: input.startedAt ?? new Date(since).toISOString(), durationSec: Math.round(input.durationSec) || 0,
+      disposition: DISPOSITIONS.includes(input.disposition as Disposition) ? (input.disposition as Disposition) : undefined,
       outcome, summary: input.summary.slice(0, 2000) || "No summary provided.",
       transcript: input.transcript?.slice(0, 20000),
       recordingUrl: input.recordingUrl?.startsWith("https://") ? input.recordingUrl : undefined,

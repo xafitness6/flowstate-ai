@@ -39,6 +39,8 @@ Sign in as owner and open **Voice agent**: it lists the URLs, the tools and sugg
 Send `Authorization: Bearer <MEDSPA_VOICE_API_KEY>`.
 
 - Vapi: set the server URL to `/api/voice/vapi`; get function definitions from `/api/voice/manifest`.
+- Deposit links: the agent can text one with `send_deposit_link` (Stripe test keys, Twilio allow list, `MEDSPA_PUBLIC_URL`). Set `MEDSPA_CURRENCY=cad` for Canada.
+- Dispositions (Vapi): add `disposition` to the assistant's structured data output; values are in `src/lib/types.ts`.
 - Retell: point custom functions and the call webhook at `/api/voice/retell`, and set `RETELL_API_KEY`.
 
 ## Connect texting and deposits (optional)

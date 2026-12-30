@@ -26,7 +26,8 @@ export function stripe() {
   const { STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: webhookSecret, MEDSPA_DEPOSIT_USD: usd } = process.env;
   // The demo refuses live keys, so it cannot take real money.
   if (!key?.startsWith("sk_test_") || !webhookSecret) return null;
-  return { key, webhookSecret, deposit: Math.max(0, Math.round(Number(usd ?? 50) || 0)) };
+  const currency = process.env.MEDSPA_CURRENCY === "cad" ? "cad" : "usd";
+  return { key, webhookSecret, currency, deposit: Math.max(0, Math.round(Number(usd ?? 50) || 0)) };
 }
 export const jobsKey = () => process.env.MEDSPA_JOBS_KEY || null;
 export const publicUrl = () => process.env.MEDSPA_PUBLIC_URL?.replace(/\/$/, "") || null;

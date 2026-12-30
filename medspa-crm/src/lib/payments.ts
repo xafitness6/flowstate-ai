@@ -12,7 +12,7 @@ export async function depositCheckout(o: { appointmentId: string; label: string;
       success_url: `${o.origin}/book?done=${encodeURIComponent(`${o.label}. Deposit received.`)}`,
       cancel_url: `${o.origin}/book?done=${encodeURIComponent(`${o.label}. No deposit was taken.`)}`,
       "line_items[0][quantity]": "1",
-      "line_items[0][price_data][currency]": "usd",
+      "line_items[0][price_data][currency]": cfg.currency,
       "line_items[0][price_data][unit_amount]": String(cfg.deposit * 100),
       "line_items[0][price_data][product_data][name]": "Appointment deposit",
       "metadata[appointment_id]": o.appointmentId,

@@ -28,7 +28,7 @@ export default async function Calls({ searchParams }: { searchParams: Search }) 
               <td>{fmtDay(c.startedAt)}<div className="small muted">{fmtTime(c.startedAt, "America/New_York")} ET</div></td>
               <td><div className="who"><Avatar name={c.callerName ?? "? ?"} /><div><b>{c.callerName ?? "Unknown"}</b><div className="small muted">{c.phone}</div></div></div></td>
               <td>{locName(db, c.locationId)}</td>
-              <td><span className={`tag ${c.outcome === "booked" ? "good" : c.outcome === "missed" ? "critical" : c.outcome === "callback" ? "warning" : "watch"}`}>{label(c.outcome)}</span></td>
+              <td><span className={`tag ${c.outcome === "booked" ? "good" : c.outcome === "missed" ? "critical" : c.outcome === "callback" ? "warning" : "watch"}`}>{label(c.outcome)}</span>{c.disposition && <small style={{ display: "block" }}>{c.disposition.replaceAll("_", " ")}</small>}</td>
               <td>{c.summary}
                 {c.transcript && <details><summary className="small">Transcript</summary><pre>{c.transcript}</pre></details>}
                 {c.recordingUrl && <div className="small"><a href={c.recordingUrl} target="_blank" rel="noreferrer">Recording</a></div>}

@@ -65,9 +65,14 @@ step("reschedules and cancels");
 const vapi = await post("/api/voice/vapi", { message: { type: "tool-calls", toolCallList: [{ id: "tc_1", type: "function", function: { name: "request_callback", arguments: { phone, reason: "Question about aftercare" } } }] } });
 assert.equal(vapi.body.results[0].toolCallId, "tc_1");
 assert.equal(JSON.parse(vapi.body.results[0].result).ok, true);
-const report = await post("/api/voice/vapi", { message: { type: "end-of-call-report", call: { id: `vapi-${phone}` }, customer: { number: `+1${phone}` }, startedAt: new Date(Date.now() - 90_000).toISOString(), endedAt: new Date().toISOString(), analysis: { summary: "Smoke test call" }, artifact: { transcript: "AI: Hello" } } });
+const report = await post("/api/voice/vapi", { message: { type: "end-of-call-report", call: { id: `vapi-${phone}` }, customer: { number: `+1${phone}` }, startedAt: new Date(Date.now() - 90_000).toISOString(), endedAt: new Date().toISOString(), analysis: { summary: "Smoke test call", structuredData: { disposition: "callback_needed" } }, artifact: { transcript: "AI: Hello" } } });
 assert.equal(report.status, 200);
 step("Vapi tool call and end-of-call report");
+
+const noConsent = await tool("send_deposit_link", { appointment_id: "x", phone, caller_agreed_to_text: "no" });
+assert.equal(noConsent.ok, false);
+assert.match(noConsent.error, /may text them/);
+step("deposit link needs the caller's permission");
 
 if (retellKey) {
   const raw = JSON.stringify({ event: "call_analyzed", call: { call_id: `retell-${phone}`, from_number: `+1${phone}`, duration_ms: 60000, call_analysis: { call_summary: "Retell smoke test" } } });

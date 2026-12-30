@@ -33,7 +33,10 @@ export type Lead = {
   interest: string; stage: LeadStage; value: number; createdAt: string; clientId?: string;
 };
 export type CallOutcome = "booked" | "rescheduled" | "cancelled" | "lead" | "callback" | "info" | "missed";
+export const DISPOSITIONS = ["booked", "rescheduled", "cancelled", "new_lead", "callback_needed", "question_answered", "complaint", "not_interested", "wrong_number", "spam"] as const;
+export type Disposition = (typeof DISPOSITIONS)[number];
 export type Call = {
+  disposition?: Disposition;
   id: string; externalId?: string; locationId?: string; phone: string; callerName?: string;
   startedAt: string; durationSec: number; outcome: CallOutcome; summary: string;
   transcript?: string; recordingUrl?: string;
