@@ -185,3 +185,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}fieldset
 @media(max-width:800px){.facemap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){nav .me form:last-child{display:none}}
 .facemap .row{gap:10px;margin-bottom:6px}
+.day{display:inline-block;margin-right:8px;white-space:nowrap}.line{padding:10px 0;border-bottom:1px solid var(--line)}
+.stack label{min-width:0}.stack input[type=file]{width:100%;min-width:0}
+@media(max-width:800px){.stack{grid-template-columns:minmax(0,1fr)}nav .swatches{gap:4px}nav .swatches button{width:18px;height:18px}}
+@media(max-width:800px){.deskstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.deskstats .card{padding:14px}}

@@ -59,6 +59,7 @@ export async function setStatus(form: FormData) {
       }
     }
     a!.status = status;
+    if (status === "cancelled") a!.cancel = { at: new Date().toISOString(), late: Date.parse(a!.start) - Date.now() < (db.cancelHours ?? 48) * 3600_000, by: "staff" };
     const who = db.clients.find((c) => c.id === a!.clientId);
     if (who?.smsConsent && (status === "completed" || status === "no_show"))
       emit(db, status === "completed" ? "visit_completed" : "no_show", { phone: who.phone, name: who.name, locationId: a!.locationId, key: a!.id });

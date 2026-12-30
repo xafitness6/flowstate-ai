@@ -91,7 +91,7 @@ async function run(name: string, a: Args): Promise<Record<string, unknown>> {
     }
     case "list_services": {
       const db = await readDB();
-      return { services: db.services.map((s) => ({ name: s.name, minutes: s.minutes, startingPrice: s.price })) };
+      return { services: db.services.filter((s) => !s.retired).map((s) => ({ name: s.name, minutes: s.minutes, startingPrice: s.price })) };
     }
     case "check_availability": {
       const db = await readDB();

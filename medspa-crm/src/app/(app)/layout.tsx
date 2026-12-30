@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 
 const GROUPS: { title: string; links: [Area, string, string, string][] }[] = [
   { title: "Lead", links: [["dashboard", "/", "Command center", "home"], ["reports", "/reports", "Reports", "chart"]] },
-  { title: "Front of house", links: [["schedule", "/schedule", "Schedule", "calendar"], ["clinic", "/clinic", "Clinic board", "shield"], ["clients", "/clients", "Clients", "users"], ["inbox", "/inbox", "Conversations", "chat"], ["tasks", "/tasks", "Tasks", "check"]] },
+  { title: "Front of house", links: [["desk", "/desk", "Front desk", "alert"], ["schedule", "/schedule", "Schedule", "calendar"], ["clinic", "/clinic", "Clinic board", "shield"], ["clients", "/clients", "Clients", "users"], ["inbox", "/inbox", "Conversations", "chat"], ["tasks", "/tasks", "Tasks", "check"]] },
   { title: "Growth", links: [["recall", "/recall", "Rebook & packages", "money"], ["leads", "/leads", "Lead pipeline", "funnel"], ["calls", "/calls", "Voice calls", "phone"], ["marketing", "/marketing", "Marketing", "spark"], ["reviews", "/reviews", "Reputation", "star"], ["automations", "/automations", "Automations", "bolt"]] },
-  { title: "Operations", links: [["team", "/team", "Team", "team"], ["products", "/products", "Products", "chart"], ["inventory", "/inventory", "Inventory", "box"], ["voice", "/voice", "Voice agent", "mic"], ["voice", "/connections", "Connections", "bolt"]] },
+  { title: "Operations", links: [["team", "/team", "Team", "team"], ["pay", "/pay", "Commission", "money"], ["setup", "/setup", "Booking setup", "calendar"], ["import", "/import", "Import & export", "box"], ["products", "/products", "Products", "chart"], ["inventory", "/inventory", "Inventory", "box"], ["voice", "/voice", "Voice agent", "mic"], ["voice", "/connections", "Connections", "bolt"]] },
 ];
 const SWATCH = { studio: "#d9d9d6", ivory: "#f1e9da", noir: "#151311", blush: "#d98ba0", emerald: "#10b981" };
 

@@ -108,7 +108,7 @@ export default async function Schedule({ searchParams }: { searchParams: Search 
           <div className="cardhead"><h2>New booking</h2></div>
           <form className="row">
             <input type="hidden" name="loc" value={loc.id} /><input type="hidden" name="date" value={date} />
-            <select name="service" defaultValue={service.id} aria-label="Service">{db.services.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.minutes}m)</option>)}</select>
+            <select name="service" defaultValue={service.id} aria-label="Service">{db.services.filter((s) => !s.retired).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.minutes}m)</option>)}</select>
             <button className="ghost">Show open times</button>
           </form>
           {!slots.length ? <p className="muted">No open times for {service.name} on this day.</p> : (

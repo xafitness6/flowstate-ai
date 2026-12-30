@@ -28,12 +28,12 @@ export async function currentUser(db: DB): Promise<Staff | null> {
   return db.staff.find((s) => s.id === id && s.active && String(s.sessionVersion ?? 0) === version) ?? null;
 }
 
-export type Area = "dashboard" | "schedule" | "clients" | "leads" | "calls" | "tasks" | "team" | "inventory" | "voice" | "marketing" | "reports" | "inbox" | "reviews" | "automations" | "clinic" | "products" | "recall";
+export type Area = "dashboard" | "schedule" | "clients" | "leads" | "calls" | "tasks" | "team" | "inventory" | "voice" | "marketing" | "reports" | "inbox" | "reviews" | "automations" | "clinic" | "products" | "recall" | "desk" | "setup" | "import" | "pay";
 export const ACCESS: Record<Role, Area[]> = {
-  owner: ["dashboard", "schedule", "clients", "leads", "calls", "tasks", "team", "inventory", "voice", "marketing", "reports", "inbox", "reviews", "automations", "clinic", "products", "recall"],
-  manager: ["dashboard", "schedule", "clients", "leads", "calls", "tasks", "team", "inventory", "marketing", "reports", "inbox", "reviews", "clinic", "products", "recall"],
-  front_desk: ["schedule", "clients", "leads", "calls", "tasks", "inbox", "clinic", "recall"],
-  provider: ["schedule", "clients", "tasks", "clinic"],
+  owner: ["dashboard", "schedule", "clients", "leads", "calls", "tasks", "team", "inventory", "voice", "marketing", "reports", "inbox", "reviews", "automations", "clinic", "products", "recall", "desk", "setup", "import", "pay"],
+  manager: ["dashboard", "schedule", "clients", "leads", "calls", "tasks", "team", "inventory", "marketing", "reports", "inbox", "reviews", "clinic", "products", "recall", "desk", "setup", "pay"],
+  front_desk: ["schedule", "clients", "leads", "calls", "tasks", "inbox", "clinic", "recall", "desk"],
+  provider: ["schedule", "clients", "tasks", "clinic", "pay"],
 };
 export const home = (role: Role) => (ACCESS[role].includes("dashboard") ? "/" : "/schedule");
 

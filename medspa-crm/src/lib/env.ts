@@ -35,5 +35,7 @@ export function sheets() {
   const local = base?.startsWith("http://127.0.0.1:") ? base : null; // tests only
   return { email, key: key.replace(/\\n/g, "\n"), sheetId, base: local ?? "https://sheets.googleapis.com", tokenUrl: local ? `${local}/token` : "https://oauth2.googleapis.com/token" };
 }
+/** Lets another system push records in. Off until set. */
+export const connectorKey = () => ((process.env.MEDSPA_CONNECTOR_KEY?.length ?? 0) >= 24 ? process.env.MEDSPA_CONNECTOR_KEY! : null);
 export const jobsKey = () => process.env.MEDSPA_JOBS_KEY || null;
 export const publicUrl = () => process.env.MEDSPA_PUBLIC_URL?.replace(/\/$/, "") || null;

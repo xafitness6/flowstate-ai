@@ -10,6 +10,7 @@ import { digits } from "@/lib/format";
 import { depositCheckout } from "@/lib/payments";
 import { publicUrl } from "@/lib/env";
 import { fmtDay, fmtTime } from "@/lib/time";
+import { visitToken } from "@/lib/visitlink";
 
 const hits = new Map<string, number[]>();
 
@@ -27,6 +28,7 @@ export async function bookOnline(form: FormData) {
   if (f("company")) redirect("/book?done=Thank+you"); // hidden field only bots fill in
   const name = f("name"), ten = digits(f("phone"));
   if (!name || ten.length !== 10) fail("Enter your name and a 10 digit phone number.");
+  if (!form.has("policy")) fail("Please accept the cancellation policy.");
   const phone = `+1${ten}`;
 
   let done = "", apptId = "";
@@ -39,6 +41,7 @@ export async function bookOnline(form: FormData) {
       if (mine.length >= 3) throw new BookingError("Please call us to add more appointments.");
       const appt = book(db, { locationId: f("locationId"), serviceId: f("serviceId"), clientId: client.id, start: f("start"), channel: "online" });
       if (isNew) db.clients.push(client);
+      appt.policy = { acceptedAt: new Date().toISOString(), hours: db.cancelHours ?? 48 };
       apptId = appt.id;
       const loc = db.locations.find((l) => l.id === appt.locationId)!;
       if (form.has("consent")) emit(db, "booking_created", { phone, name, locationId: loc.id, start: appt.start, key: appt.id });
@@ -57,5 +60,5 @@ export async function bookOnline(form: FormData) {
     });
     redirect(checkout.url);
   }
-  redirect(`/book?done=${encodeURIComponent(done)}`);
+  redirect(`/book?done=${encodeURIComponent(done)}&manage=${encodeURIComponent(visitToken(apptId))}`);
 }

@@ -9,6 +9,8 @@ const RETAIL: [string, string, number, number, string][] = [
 ];
 
 export function upgrade(db: DB, now = new Date()): DB {
+  db.timeOff ??= [];
+  db.waitlist ??= [];
   if (db.products?.length) return db;
   let s = 7;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);

@@ -57,8 +57,31 @@ Neither has been run against the real provider yet: the tests use a local stand-
 Set the three Google variables in `.env.example`, share a blank sheet with the service account, then press **Sync Google Sheet now** on Connections (the scheduled job also syncs).
 You edit **Products**, **Purchases** and **Shelf counts**; the CRM rewrites the other tabs. Screening answers and photos are never sent. Not yet run against real Google: `npm run test:sheets` uses a local stand-in.
 
+## Replacing a spa's booking system
+
+- **Booking setup:** opening hours, rooms, weekly shifts, time off, service length, price and clean-up time. Online booking, the front desk and the voice agent all use the same rules.
+- **Client links:** `/visit/<signed token>` lets a client confirm, move or cancel. The link is added to booking texts when `MEDSPA_PUBLIC_URL` is set.
+- **Import and export:** CSV for clients, appointments and prepaid packages. Check first, then import. Loading a file twice adds nothing. Services that do not exist are created; providers must be added under Team first.
+- **Front desk, commission:** `/desk` lists what is waiting and any double bookings; `/pay` shows commission with every line behind it.
+
+### Keeping their system instead (connector)
+
+Set `MEDSPA_CONNECTOR_KEY` (24+ characters), then `POST /api/connector` with `Authorization: Bearer <key>`:
+
+```json
+{ "source": "oldsys",
+  "clients": [{ "id": "c1", "name": "A Client", "phone": "9055550100", "location": "Location name" }],
+  "appointments": [{ "id": "a1", "clientId": "c1", "location": "Location name", "service": "Service name",
+    "provider": "Provider name", "start": "2027-01-05T15:00:00-05:00", "status": "booked" }],
+  "window": { "from": "2027-01-01T00:00:00-05:00", "to": "2027-01-31T23:59:00-05:00" } }
+```
+
+The other system wins. Records are matched by id, so resending is safe. After writing, each record is read back and compared; anything rejected, mismatched, missing from the source (within `window`) or a day without data shows on Front desk and Connections. It detects differences; it cannot guarantee the source itself is right. Something still has to fetch from that system and call this address, which depends on what it offers (API, webhooks or scheduled export).
+
 ## Before any real patient data
 
 This is a demo. It is not HIPAA compliant. At minimum you would need: signed BAAs with hosting, voice, SMS and AI vendors;
 a real database with per-row records and backups (the demo stores one document); multi-factor sign-in;
 durable rate limiting; access logging; and a security review. See `PARITY.md` for what is and is not built.
+
+Before a spa switches over: all data is still one compressed record, which is fine for a demo but not for a live business (Cloudflare D1 caps a row at about 2 MB, and there are no backups or per-record history). It needs a proper database first. Also missing: card on file and charging late-cancel fees, checkout with tax, tips, discounts and invoices, recurring membership billing, email, intake forms with signatures, gift cards, password reset and two-step sign-in.
