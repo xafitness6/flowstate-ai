@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "medspa-crm",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // No database_id: Wrangler creates the D1 database on first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "medspa-crm" }],
+  "observability": { "enabled": true }
+}
