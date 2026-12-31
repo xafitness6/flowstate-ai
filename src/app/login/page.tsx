@@ -3,12 +3,69 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff, Zap } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured, createClient } from "@/lib/supabase/client";
 import { redirectPasswordSessionToReset, signInWithPassword } from "@/lib/auth/service";
 import { resolvePostAuthDestination } from "@/lib/auth/postLogin";
 import { signOutEverywhere } from "@/lib/auth/signOut";
+
+const PHOTOS = [
+  { src: "/login/standing.jpg", alt: "" },
+  { src: "/login/laptop.jpg", alt: "" },
+  { src: "/login/chair.jpg", alt: "" },
+] as const;
+
+const PHASE_MS = 3800;
+
+function PhotoTile({ src }: { src: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+
+  // Cross-fade each time the photo changes, without remounting the element.
+  useEffect(() => {
+    ref.current?.animate(
+      [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)" }],
+      { duration: 800, easing: "cubic-bezier(0.2, 0, 0.2, 1)" },
+    );
+  }, [src]);
+
+  return (
+    <div className="w-16 sm:w-20 md:w-24 aspect-[3/4] rounded-xl overflow-hidden bg-white/40 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
+      <img
+        ref={ref}
+        src={src}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className="w-full h-full object-cover object-top"
+      />
+    </div>
+  );
+}
+
+/**
+ * Three photos on a 3-phase loop. Two tiles sit in the bottom corners and
+ * each phase shifts the pair, so every photo takes a turn on each side.
+ */
+function PhotoRotator() {
+  const [phase, setPhase] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setPhase((p) => (p + 1) % PHOTOS.length), PHASE_MS);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const left = PHOTOS[phase].src;
+  const right = PHOTOS[(phase + 1) % PHOTOS.length].src;
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-4 z-0 flex justify-between px-4 md:px-8">
+      <PhotoTile src={left} />
+      <PhotoTile src={right} />
+    </div>
+  );
+}
 
 function PasswordField({
   value,
@@ -25,7 +82,7 @@ function PasswordField({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-[11px] uppercase tracking-[0.18em] text-white/30">
+      <label className="text-[11px] uppercase tracking-[0.18em] text-black/50">
         Password
       </label>
       <div className="relative">
@@ -36,15 +93,15 @@ function PasswordField({
           autoComplete="current-password"
           placeholder="••••••••"
           className={cn(
-            "w-full bg-white/[0.04] border rounded-xl px-4 py-3 pr-10 text-sm text-white placeholder:text-white/18 outline-none transition-all",
-            error ? "border-red-400/30 focus:border-red-400/50" : "border-white/8 focus:border-white/20",
+            "w-full bg-white/80 border rounded-xl px-4 py-3 pr-10 text-sm text-[#111] placeholder:text-black/30 outline-none transition-all",
+            error ? "border-red-500/40 focus:border-red-500/60" : "border-black/10 focus:border-black/30",
           )}
         />
         <button
           type="button"
           onClick={onToggle}
           tabIndex={-1}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/22 hover:text-white/50 transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-black/40 hover:text-black/70 transition-colors"
           aria-label={show ? "Hide password" : "Show password"}
         >
           {show
@@ -170,26 +227,30 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] overflow-y-auto flex flex-col items-center justify-start sm:justify-center px-5 md:px-8 py-8 sm:py-10 text-white">
-      <div className="max-w-sm w-full space-y-7">
+    <div className="relative min-h-[100dvh] overflow-y-auto flex flex-col items-center justify-start sm:justify-center px-5 md:px-8 pt-10 pb-28 sm:py-10 bg-[#e5e4e5] text-[#111]">
+      <div className="relative z-10 max-w-sm w-full space-y-7">
+        {/* CSE wordmark, written out above the sign-in form. */}
+        <div className="text-center space-y-2">
+          <p className="font-display text-5xl leading-none tracking-tight">CSE</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-black/55">
+            Client Success Explained
+          </p>
+        </div>
+
         <div className="space-y-1">
-          <div className="flex items-center gap-2 mb-3">
-            <Zap className="w-4 h-4 text-[#B48B40]" strokeWidth={2.5} />
-            <p className="text-[10px] uppercase tracking-[0.35em] text-white/30">Flowstate</p>
-          </div>
           <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-          <p className="text-sm text-white/40">Sign in with your invited account.</p>
+          <p className="text-sm text-black/55">Sign in with your invited account.</p>
         </div>
 
         {notice && (
-          <div className="rounded-xl border border-emerald-400/15 bg-emerald-400/[0.05] px-3 py-2 text-xs leading-relaxed text-emerald-300/80">
+          <div className="rounded-xl border border-emerald-600/20 bg-emerald-600/[0.06] px-3 py-2 text-xs leading-relaxed text-emerald-800">
             {notice}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="space-y-1.5">
-            <label className="text-[11px] uppercase tracking-[0.18em] text-white/30">
+            <label className="text-[11px] uppercase tracking-[0.18em] text-black/50">
               Email
             </label>
             <input
@@ -202,8 +263,8 @@ export default function LoginPage() {
               spellCheck={false}
               placeholder="you@example.com"
               className={cn(
-                "w-full bg-white/[0.04] border rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 outline-none transition-all",
-                error ? "border-red-400/30 focus:border-red-400/50" : "border-white/8 focus:border-white/20",
+                "w-full bg-white/80 border rounded-xl px-4 py-3 text-sm text-[#111] placeholder:text-black/30 outline-none transition-all",
+                error ? "border-red-500/40 focus:border-red-500/60" : "border-black/10 focus:border-black/30",
               )}
             />
           </div>
@@ -217,10 +278,10 @@ export default function LoginPage() {
           />
 
           <div className="flex items-center justify-between min-h-[18px]">
-            {error ? <p className="text-xs text-red-400/70">{error}</p> : <span />}
+            {error ? <p className="text-xs text-red-700/80">{error}</p> : <span />}
             <Link
               href="/forgot-password"
-              className="text-xs text-white/22 hover:text-white/45 transition-colors"
+              className="text-xs text-black/45 hover:text-black/75 transition-colors"
             >
               Forgot password?
             </Link>
@@ -232,25 +293,27 @@ export default function LoginPage() {
             className={cn(
               "w-full rounded-2xl py-4 text-sm font-semibold tracking-wide transition-all duration-200 mt-2 flex items-center justify-center gap-2",
               email && password && !loading
-                ? "bg-[#B48B40] text-black hover:bg-[#c99840] active:scale-[0.98]"
-                : "bg-white/5 text-white/25 cursor-default",
+                ? "bg-[#111] text-white hover:bg-black active:scale-[0.98]"
+                : "bg-black/10 text-black/35 cursor-default",
             )}
           >
             {loading ? "Signing in..." : <>Sign in <ArrowRight className="w-4 h-4" strokeWidth={2} /></>}
           </button>
         </form>
 
-        <p className="text-center text-[11px] text-white/18 leading-relaxed">
+        <p className="text-center text-[11px] text-black/40 leading-relaxed">
           Invite only - contact your coach or admin for access.
         </p>
 
         {/* Legal footer — every pre-auth surface needs these reachable. */}
-        <div className="flex items-center justify-center gap-5 pt-2 text-[11px] text-white/25">
-          <Link href="/privacy"    className="hover:text-[#B48B40] transition-colors">Privacy</Link>
-          <Link href="/terms"      className="hover:text-[#B48B40] transition-colors">Terms</Link>
-          <Link href="/disclaimer" className="hover:text-[#B48B40] transition-colors">Disclaimer</Link>
+        <div className="flex items-center justify-center gap-5 pt-2 text-[11px] text-black/45">
+          <Link href="/privacy"    className="hover:text-black transition-colors">Privacy</Link>
+          <Link href="/terms"      className="hover:text-black transition-colors">Terms</Link>
+          <Link href="/disclaimer" className="hover:text-black transition-colors">Disclaimer</Link>
         </div>
       </div>
+
+      <PhotoRotator />
     </div>
   );
 }
