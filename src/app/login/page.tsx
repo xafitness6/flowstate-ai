@@ -10,59 +10,39 @@ import { redirectPasswordSessionToReset, signInWithPassword } from "@/lib/auth/s
 import { resolvePostAuthDestination } from "@/lib/auth/postLogin";
 import { signOutEverywhere } from "@/lib/auth/signOut";
 
-const PHOTOS = [
-  { src: "/login/standing.jpg", alt: "" },
-  { src: "/login/laptop.jpg", alt: "" },
-  { src: "/login/chair.jpg", alt: "" },
-] as const;
+const PHOTOS = ["/login/standing.jpg", "/login/laptop.jpg", "/login/chair.jpg"] as const;
 
-const PHASE_MS = 3800;
-
-function PhotoTile({ src }: { src: string }) {
-  const ref = useRef<HTMLImageElement>(null);
-
-  // Cross-fade each time the photo changes, without remounting the element.
-  useEffect(() => {
-    ref.current?.animate(
-      [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)" }],
-      { duration: 800, easing: "cubic-bezier(0.2, 0, 0.2, 1)" },
-    );
-  }, [src]);
-
-  return (
-    <div className="w-16 sm:w-20 md:w-24 aspect-[3/4] rounded-xl overflow-hidden bg-white/40 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
-      <img
-        ref={ref}
-        src={src}
-        alt=""
-        aria-hidden
-        draggable={false}
-        className="w-full h-full object-cover object-top"
-      />
-    </div>
-  );
-}
+const PHASE_MS = 5000;
 
 /**
- * Three photos on a 3-phase loop. Two tiles sit in the bottom corners and
- * each phase shifts the pair, so every photo takes a turn on each side.
+ * Full-bleed background. One photo is on at a time: the incoming photo fades
+ * up while the outgoing one fades out, both slowly drifting in scale. A light
+ * wash over the top keeps the photos abstract and the form readable.
  */
-function PhotoRotator() {
-  const [phase, setPhase] = useState(0);
+function PhotoBackground() {
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setPhase((p) => (p + 1) % PHOTOS.length), PHASE_MS);
+    const id = window.setInterval(() => setActive((p) => (p + 1) % PHOTOS.length), PHASE_MS);
     return () => window.clearInterval(id);
   }, []);
 
-  const left = PHOTOS[phase].src;
-  const right = PHOTOS[(phase + 1) % PHOTOS.length].src;
-
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-4 z-0 flex justify-between px-4 md:px-8">
-      <PhotoTile src={left} />
-      <PhotoTile src={right} />
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      {PHOTOS.map((src, i) => (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          draggable={false}
+          className={cn(
+            "absolute inset-0 w-full h-full object-cover object-center transition-[opacity,transform] duration-[2000ms] ease-in-out",
+            i === active ? "opacity-45 scale-105 blur-[3px]" : "opacity-0 scale-100 blur-[3px]",
+          )}
+        />
+      ))}
+      <div className="absolute inset-0 bg-[#e5e4e5]/80" />
     </div>
   );
 }
@@ -227,7 +207,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-[100dvh] overflow-y-auto flex flex-col items-center justify-start sm:justify-center px-5 md:px-8 pt-10 pb-28 sm:py-10 bg-[#e5e4e5] text-[#111]">
+    <div className="relative min-h-[100dvh] overflow-y-auto flex flex-col items-center justify-start sm:justify-center px-5 md:px-8 py-10 bg-[#e5e4e5] text-[#111]">
       <div className="relative z-10 max-w-sm w-full space-y-7">
         {/* CSE wordmark, written out above the sign-in form. */}
         <div className="text-center space-y-2">
@@ -313,7 +293,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <PhotoRotator />
+      <PhotoBackground />
     </div>
   );
 }
